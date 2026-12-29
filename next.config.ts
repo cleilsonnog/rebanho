@@ -45,6 +45,9 @@ const seguranca = [
 ]
 
 const nextConfig: NextConfig = {
+  // Título, ícone e manifest sempre no <head>. Por padrão o Next manda os das páginas dinâmicas depois, no <body>, e o
+  // celular só procura o aplicativo no <head>: instalava com a marca do Rebanho em vez da igreja.
+  htmlLimitedBots: /.*/,
   async headers() {
     return [{ source: "/:path*", headers: seguranca }]
   },

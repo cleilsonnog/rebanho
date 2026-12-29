@@ -11,6 +11,7 @@ import type { Church } from "@/lib/generated/prisma/client"
 import { gravarLogo } from "@/lib/logo"
 import { COOKIE_MARCA, buscarMarca, marcaDoAparelho, metadadosDoApp } from "@/lib/marca"
 
+import nextConfig from "../next.config"
 import { apagarIgrejasDeTeste, criarIgreja, PREFIXO } from "./helpers"
 
 // Logo e nome da igreja antes do login (lib/marca.ts) e logo enviada já no cadastro da igreja.
@@ -137,6 +138,10 @@ describe("portal instalado no celular", () => {
     expect((await metadadosDoApp("app")).metadata.appleWebApp.title).toBe("Rebanho")
     pote.set(COOKIE_MARCA, c.id)
     expect((await metadadosDoApp("app")).metadata).toEqual(metadata)
+  })
+
+  it("o manifest sai no <head> para os celulares (sem metadados no <body>)", () => {
+    expect("Mozilla/5.0 (Linux; Android 14) Chrome/143.0 Mobile Safari/537.36").toMatch(nextConfig.htmlLimitedBots!)
   })
 
   it("logo ilegível não quebra o ícone", async () => {
