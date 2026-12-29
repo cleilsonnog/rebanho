@@ -24,7 +24,12 @@ if [ "$MODO" != --voltar ]; then
   VERSAO=$(git rev-parse HEAD)
   [ "$VERSAO" = "$(git rev-parse "origin/$RAMO")" ] || erro "Seu commit não é o que está no GitHub. Faça o push (ou pull) primeiro."
   # Só consulta. Código novo com banco antigo quebraria o site.
-  npx prisma migrate status >/dev/null 2>&1 || erro "O banco tem migração pendente ou não respondeu. Veja: npx prisma migrate status"
+  # O banco da Neon dorme sem uso, e a primeira consulta pode falhar enquanto ele acorda: tenta até três vezes.
+  for i in 1 2 3; do
+    npx prisma migrate status >/dev/null 2>&1 && break
+    [ "$i" -lt 3 ] || erro "O banco tem migração pendente ou não respondeu. Veja: npx prisma migrate status"
+    sleep 3
+  done
 fi
 
 if [ "$MODO" = --env ]; then
