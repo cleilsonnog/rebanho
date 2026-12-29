@@ -48,7 +48,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { daysUntilBirthday, initials } from "@/lib/format"
+import { ROLE_LABEL, daysUntilBirthday, initials } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { UserRole } from "@/lib/types"
@@ -136,11 +136,12 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {NAV.map((group) => (
+        {/* Grupo sem nenhum item para a função não mostra nem o título. */}
+        {NAV.map((g) => ({ label: g.label, items: g.items.filter((item) => VISIVEL[item.href]?.(papel, professor) ?? true) })).filter((g) => g.items.length > 0).map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarMenu>
-              {group.items.filter((item) => VISIVEL[item.href]?.(papel, professor) ?? true).map((item) => (
+              {group.items.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.title}>
                     <Link href={item.href}>
@@ -168,13 +169,18 @@ export function AppSidebar() {
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{nome}</span>
-                    <span className="truncate text-xs text-muted-foreground">{me.email}</span>
+                    {/* A função diz o que a pessoa vê no menu; o e-mail da conta fica ao abrir. */}
+                    <span className="truncate text-xs font-semibold text-primary">{ROLE_LABEL[papel]}</span>
                   </div>
                   <ChevronsUpDown className="ml-auto size-4" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
-                <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  <span className="block truncate">{nome}</span>
+                  <span className="block truncate text-xs font-normal text-muted-foreground">{me.email}</span>
+                  <span className="mt-1 block text-xs font-normal">Sua função: <strong>{ROLE_LABEL[papel]}</strong></span>
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {papel === "admin" && (
                   <DropdownMenuItem asChild>
