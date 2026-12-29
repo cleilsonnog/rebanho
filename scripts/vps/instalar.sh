@@ -206,6 +206,16 @@ server {
 NGINX
 }
 
+# O Nginx leva um instante para usar a configuração nova depois do reload, por isso tenta algumas vezes.
+chega_aqui() {
+  local _
+  for _ in 1 2 3 4 5 6; do
+    [ "$(curl -s --max-time 5 "http://$1/.well-known/acme-challenge/teste" || true)" = "$2" ] && return 0
+    sleep 2
+  done
+  return 1
+}
+
 https() {
   passo "Site no Nginx e HTTPS"
   install -d -m 755 "$WEBROOT"
@@ -218,7 +228,7 @@ https() {
     echo "$prova" > "$WEBROOT/.well-known/acme-challenge/teste"
     chmod 644 "$WEBROOT/.well-known/acme-challenge/teste"
     for d in "$DOMINIO" "www.$DOMINIO"; do
-      if [ "$(curl -s --max-time 10 "http://$d/.well-known/acme-challenge/teste" || true)" != "$prova" ]; then
+      if ! chega_aqui "$d" "$prova"; then
         rm -f "$WEBROOT/.well-known/acme-challenge/teste"
         echo "  $d ainda não aponta para esta VPS. Acerte o DNS, espere uns minutos e rode este script de novo."
         return 0
