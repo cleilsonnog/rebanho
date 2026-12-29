@@ -15,9 +15,9 @@ export default function TermosPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-muted-foreground">
       <h1 className="text-4xl font-semibold text-foreground">Termos de Serviço e Responsabilidade</h1>
-      <p className="text-sm">Última atualização: 24 de outubro de 2026</p>
+      <p className="text-sm">Última atualização: 29 de dezembro de 2026</p>
       <p>
-        Estes termos valem para a igreja que contrata o Rebanho e para todas as pessoas que ela convida a usar o
+        Estes termos valem para a igreja que contrata o Cada Ovelha e para todas as pessoas que ela convida a usar o
         sistema. Ao criar uma conta ou aceitar um convite, você concorda com eles e com a{" "}
         <Link href="/privacidade" className="text-primary underline">Política de Privacidade</Link>.
       </p>
@@ -25,7 +25,7 @@ export default function TermosPage() {
       <Secao titulo="1. Quem é responsável pelos dados">
         <p>
           Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), a <strong>igreja é a controladora</strong> dos dados
-          dos seus membros: é ela quem decide o que cadastrar e para quê. O <strong>Rebanho é o operador</strong>:
+          dos seus membros: é ela quem decide o que cadastrar e para quê. O <strong>Cada Ovelha é o operador</strong>:
           guarda e processa esses dados apenas para prestar o serviço, conforme as instruções da igreja.
         </p>
       </Secao>
@@ -46,7 +46,7 @@ export default function TermosPage() {
         </ul>
       </Secao>
 
-      <Secao titulo="3. Responsabilidades do Rebanho">
+      <Secao titulo="3. Responsabilidades do Cada Ovelha">
         <ul className="ml-5 list-disc space-y-2">
           <li>Usar os dados somente para prestar o serviço, sem vendê-los nem compartilhá-los para outras finalidades.</li>
           <li>Manter os dados de cada igreja isolados, de modo que uma igreja nunca veja nem altere os dados de outra.</li>
@@ -60,7 +60,7 @@ export default function TermosPage() {
         <p>
           Quem cria a conta da igreja se torna o administrador. Somente o administrador convida usuários, define funções
           e altera os dados da igreja. O login é feito por um provedor especializado em autenticação (Clerk), e o
-          Rebanho não armazena senhas.
+          Cada Ovelha não armazena senhas.
         </p>
       </Secao>
 

@@ -1,4 +1,4 @@
-# Rebanho
+# Cada Ovelha
 
 SaaS de gestão de membros para igrejas: landing page e painel com membros, visitas pastorais,
 aniversariantes, mapa, carteirinhas, certificados, financeiro, agenda e WhatsApp.

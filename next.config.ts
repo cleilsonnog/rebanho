@@ -24,7 +24,7 @@ const csp = [
   "font-src 'self' data:",
   "worker-src 'self' blob:",
   "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com",
-  // Ninguém põe o Rebanho dentro de uma moldura (clickjacking); sem plugins; formulários só para o próprio site.
+  // Ninguém põe o Cada Ovelha dentro de uma moldura (clickjacking); sem plugins; formulários só para o próprio site.
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -46,7 +46,7 @@ const seguranca = [
 
 const nextConfig: NextConfig = {
   // Título, ícone e manifest sempre no <head>. Por padrão o Next manda os das páginas dinâmicas depois, no <body>, e o
-  // celular só procura o aplicativo no <head>: instalava com a marca do Rebanho em vez da igreja.
+  // celular só procura o aplicativo no <head>: instalava com a marca do Cada Ovelha em vez da igreja.
   htmlLimitedBots: /.*/,
   async headers() {
     return [{ source: "/:path*", headers: seguranca }]

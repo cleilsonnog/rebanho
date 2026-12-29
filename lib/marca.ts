@@ -24,7 +24,7 @@ export async function lembrarMarca(churchId: string) {
   })
 }
 
-/** Só o que já é público (nome e logo). Igreja bloqueada, apagada ou código inválido: marca do Rebanho. */
+/** Só o que já é público (nome e logo). Igreja bloqueada, apagada ou código inválido: marca do Cada Ovelha. */
 export async function buscarMarca(churchId: string | undefined): Promise<Marca | null> {
   const id = idSchema.safeParse(churchId)
   if (!id.success) return null
@@ -39,8 +39,8 @@ export const marcaDoAparelho = async () => buscarMarca(await igrejaDoAparelho())
 // Instalável no celular (PWA): dois aplicativos, o painel da equipe (/app) e o portal do membro (/membro), os dois com
 // o nome e a logo da igreja. Não há app/manifest.ts porque ele valeria para o site todo.
 const APPS = {
-  app: { nome: "Painel · Rebanho", curto: "Rebanho", descricao: "Painel da equipe da igreja." },
-  membro: { nome: "Portal do membro · Rebanho", curto: "Minha igreja", descricao: "Carteirinha, célula, escolas e agenda da sua igreja." },
+  app: { nome: "Painel · Cada Ovelha", curto: "Cada Ovelha", descricao: "Painel da equipe da igreja." },
+  membro: { nome: "Portal do membro · Cada Ovelha", curto: "Minha igreja", descricao: "Carteirinha, célula, escolas e agenda da sua igreja." },
 }
 type AppInstalavel = keyof typeof APPS
 

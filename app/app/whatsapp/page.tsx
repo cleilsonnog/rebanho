@@ -68,7 +68,7 @@ export default function WhatsAppPage() {
             ) : (
               <>
                 <div className="relative rounded-2xl border bg-white p-4">
-                  <QRCodeSVG value={`rebanho-whatsapp-pairing:${church.sigla}`} size={180} className={conectando ? "opacity-30" : ""} />
+                  <QRCodeSVG value={`cada-ovelha-whatsapp-pairing:${church.sigla}`} size={180} className={conectando ? "opacity-30" : ""} />
                   {conectando && <Loader2 className="absolute inset-0 m-auto size-10 animate-spin text-primary" />}
                 </div>
                 <div className="flex gap-2">

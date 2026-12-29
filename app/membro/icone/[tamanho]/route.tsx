@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og"
 import { logoParaIcone } from "@/lib/marca"
 
 // Ícone do portal instalado no celular: 192 e 512 para o Android, 180 para o iPhone. Com ?igreja=, leva a logo dela
-// sobre fundo branco; sem igreja ou sem logo, a marca do Rebanho. O desenho fica no centro, com folga nas bordas:
+// sobre fundo branco; sem igreja ou sem logo, a marca do Cada Ovelha. O desenho fica no centro, com folga nas bordas:
 // o Android recorta o ícone em círculo ou outros formatos ("maskable") e o iPhone arredonda os cantos.
 const TAMANHOS = [180, 192, 512]
 
@@ -31,7 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tamanho:
   const t = Number((await params).tamanho)
   if (!TAMANHOS.includes(t)) return new Response("Tamanho inválido", { status: 404 })
   const logo = await logoParaIcone(new URL(req.url).searchParams.get("igreja") ?? undefined)
-  // Imagem que o gerador não consegue ler: a marca do Rebanho, para o portal continuar instalável.
+  // Imagem que o gerador não consegue ler: a marca do Cada Ovelha, para o portal continuar instalável.
   const png = await desenhar(t, logo).catch(() => desenhar(t, null))
   // O endereço muda quando a logo muda (&v=), mas o cache é curto: a logo pode ser removida ou falhar uma vez.
   return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } })

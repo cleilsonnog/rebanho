@@ -15,7 +15,7 @@ function Window({ children }: { children: React.ReactNode }) {
         <span className="size-2.5 rounded-full bg-destructive/60" />
         <span className="size-2.5 rounded-full bg-highlight" />
         <span className="size-2.5 rounded-full bg-success/70" />
-        <span className="ml-3 truncate text-xs text-muted-foreground">app.rebanho.com.br · Igreja Comunidade Monte Hermom</span>
+        <span className="ml-3 truncate text-xs text-muted-foreground">cadaovelha.com.br · Igreja Comunidade Monte Hermom</span>
       </div>
       <div className="p-4 sm:p-6">{children}</div>
     </div>

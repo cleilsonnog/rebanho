@@ -11,7 +11,7 @@ import { limitar } from "../rate-limit"
 import { idSchema, inviteSchema, updateUserSchema } from "../validations"
 
 // Gestão de usuários é só do admin (área `null` no secureAction). O convite é só um registro com o e-mail:
-// a pessoa entra no Rebanho com esse e-mail (confirmado no login) e o acesso é ligado na hora (lib/church.ts ›
+// a pessoa entra no Cada Ovelha com esse e-mail (confirmado no login) e o acesso é ligado na hora (lib/church.ts ›
 // vincularConvites). O link vai pelo WhatsApp ou é copiado na tela; não há limite de pessoas por igreja.
 
 /** Id da filial pelo nome; vazio = igreja toda. A restrição por filial só vale para secretaria e pastor. */

@@ -80,7 +80,7 @@ const planoItens = [
 
 const faq = [
   ["Consigo emitir certificados?", "Sim. Há modelos de batismo, apresentação de criança, curso, congresso, membresia e casamento, em três estilos. Você pode imprimir ou salvar em PDF, um por vez ou em lote."],
-  ["Tem aplicativo para celular?", "O Rebanho funciona no navegador do celular, sem baixar nada da loja. O portal do membro pode ser instalado na tela inicial como um aplicativo, no Android e no iPhone."],
+  ["Tem aplicativo para celular?", "O Cada Ovelha funciona no navegador do celular, sem baixar nada da loja. O portal do membro pode ser instalado na tela inicial como um aplicativo, no Android e no iPhone."],
   ["Os membros podem acessar?", "Sim, pelo portal do membro. A secretaria libera o acesso de cada pessoa (ou de todas com e-mail de uma vez) e o membro entra com o próprio e-mail ou a conta Google. Ele vê a carteirinha, os próprios dados, a célula, as escolas e a agenda, e pode pedir a correção de algum dado. Não vê dízimos nem dados de outras pessoas, e a secretaria pode cortar o acesso a qualquer momento."],
   ["Já tenho uma lista de membros. Posso importar?", "Pode. Envie uma planilha (CSV ou Excel exportado em CSV) ou fotografe as fichas de papel. Você revisa os dados antes de salvar."],
   ["Quantos membros posso cadastrar?", "Quantos quiser. Todos os planos têm membros ilimitados."],
@@ -161,7 +161,7 @@ export default function LandingPage() {
           <Badge variant="outline" className="mb-4">Primeiro dia</Badge>
           <h2 className="text-3xl font-semibold text-balance md:text-4xl">Comece com a igreja já cadastrada, não com uma tela vazia.</h2>
           <p className="mt-4 text-muted-foreground">
-            Traga a planilha que você já usa ou fotografe as fichas de papel. O Rebanho preenche os campos e você só confere antes de salvar.
+            Traga a planilha que você já usa ou fotografe as fichas de papel. O Cada Ovelha preenche os campos e você só confere antes de salvar.
           </p>
           <Button className="mt-6" variant="secondary" asChild>
             <Link href="/funcionalidades/importar-fichas">Como funciona a importação <ArrowRight /></Link>
@@ -223,7 +223,7 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 md:grid-cols-[1.1fr_1fr]">
           <div>
             <Badge className="mb-4">Novo</Badge>
-            <h2 className="text-3xl font-semibold text-balance md:text-4xl">E o membro também tem o Rebanho no celular.</h2>
+            <h2 className="text-3xl font-semibold text-balance md:text-4xl">E o membro também tem o Cada Ovelha no celular.</h2>
             <p className="mt-4 text-muted-foreground">
               A secretaria libera o portal e cada membro entra com o próprio e-mail ou a conta Google, sem senha da igreja para
               decorar. Ele instala na tela inicial como um aplicativo e vê só o que é dele.

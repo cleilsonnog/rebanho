@@ -7,7 +7,7 @@ import type { Endereco } from "./types"
 // O Nominatim pede no máximo 1 consulta por segundo e um User-Agent que identifique o app.
 // Para muitas igrejas ao mesmo tempo, trocar por um provedor com cota (ex.: LocationIQ, MapTiler).
 
-const USER_AGENT = "Rebanho/0.1 (+https://github.com/cleilsonnog/rebanho)"
+const USER_AGENT = "CadaOvelha/0.1 (+https://github.com/cleilsonnog/rebanho)"
 
 export type Ponto = { lat: number; lng: number }
 

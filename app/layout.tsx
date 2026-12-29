@@ -16,8 +16,8 @@ const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
 export const metadata: Metadata = {
   title: {
-    default: "Rebanho — Gestão de membros para igrejas",
-    template: "%s · Rebanho",
+    default: "Cada Ovelha — Gestão de membros para igrejas",
+    template: "%s · Cada Ovelha",
   },
   description:
     "Membros, visitas pastorais, dízimos, aniversariantes, carteirinhas e certificados em um só sistema para sua igreja.",
@@ -41,7 +41,7 @@ export default function RootLayout({
       )}
     >
       <body>
-        {/* O Clerk faz só o login; igreja e equipe ficam no Rebanho. Se as organizações ainda estiverem ligadas no
+        {/* O Clerk faz só o login; igreja e equipe ficam no Cada Ovelha. Se as organizações ainda estiverem ligadas no
             painel do Clerk, a "escolha de organização" dele cai na nossa tela /igreja. */}
         <ClerkProvider
           localization={ptBR}

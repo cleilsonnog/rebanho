@@ -28,7 +28,7 @@ export function MarcaIgreja({ marca }: { marca: Marca }) {
 
 /**
  * Topo das telas de login: a igreja que o aparelho lembra. No cadastro de conta e de igreja nova continua a marca
- * do Rebanho, porque ali quem chega ainda não é de nenhuma igreja.
+ * do Cada Ovelha, porque ali quem chega ainda não é de nenhuma igreja.
  */
 export function MarcaEntrada({ marca }: { marca: Marca | null }) {
   const pathname = usePathname()
@@ -39,7 +39,7 @@ export function MarcaEntrada({ marca }: { marca: Marca | null }) {
       <MarcaIgreja marca={marca} />
       <p className="mt-2 text-center text-xs text-muted-foreground">
         {/* <a> de propósito: o <Link> buscaria o endereço antes do clique e apagaria a igreja lembrada. */}
-        no Rebanho · <a href={`/i/nenhuma?para=${membro ? "membro" : "equipe"}`} className="underline">Não é a sua igreja?</a>
+        no Cada Ovelha · <a href={`/i/nenhuma?para=${membro ? "membro" : "equipe"}`} className="underline">Não é a sua igreja?</a>
       </p>
     </div>
   )

@@ -15,10 +15,10 @@ export default function PrivacidadePage() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-muted-foreground">
       <h1 className="text-4xl font-semibold text-foreground">Política de Privacidade</h1>
-      <p className="text-sm">Última atualização: 24 de outubro de 2026</p>
+      <p className="text-sm">Última atualização: 29 de dezembro de 2026</p>
       <p>
         Dados de membros de igrejas revelam convicção religiosa, que a Lei Geral de Proteção de Dados (Lei 13.709/2018)
-        classifica como dado pessoal sensível. Por isso, o Rebanho trata essas informações apenas para a gestão da igreja
+        classifica como dado pessoal sensível. Por isso, o Cada Ovelha trata essas informações apenas para a gestão da igreja
         contratante. As responsabilidades de cada parte estão nos{" "}
         <Link href="/termos" className="text-primary underline">Termos de Serviço e Responsabilidade</Link>.
       </p>
@@ -109,10 +109,10 @@ export default function PrivacidadePage() {
 
       <Secao titulo="Controle da plataforma">
         <p>
-          Para segurança e suporte, a equipe do Rebanho vê a lista de igrejas cadastradas, com nome, cidade, CNPJ, nome e
+          Para segurança e suporte, a equipe do Cada Ovelha vê a lista de igrejas cadastradas, com nome, cidade, CNPJ, nome e
           e-mail do administrador e a quantidade de membros, sem abrir os cadastros dos membros. Ela pode bloquear ou apagar
           uma igreja cadastrada indevidamente (por exemplo, por outra pessoa usando o nome de uma igreja), e cada uma dessas
-          ações fica registrada. O CNPJ de uma igreja só pode ser usado uma vez no Rebanho.
+          ações fica registrada. O CNPJ de uma igreja só pode ser usado uma vez no Cada Ovelha.
         </p>
       </Secao>
 

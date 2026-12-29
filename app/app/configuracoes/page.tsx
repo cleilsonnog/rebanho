@@ -299,7 +299,7 @@ function UsuariosTab() {
                   <Field><FieldLabel htmlFor="unome">Nome</FieldLabel><Input {...invalid("nome")} id="unome" value={nome} onChange={(e) => setNome(e.target.value)} required /><FieldError>{errors.nome}</FieldError></Field>
                   <Field><FieldLabel htmlFor="uemail">E-mail</FieldLabel><Input {...invalid("email")} id="uemail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /><FieldError>{errors.email}</FieldError></Field>
                 </FieldGroup>
-                <p className="mt-4 text-xs text-muted-foreground">A pessoa entra no Rebanho com este e-mail e o acesso é ligado sozinho. Em seguida você manda o link pelo WhatsApp.</p>
+                <p className="mt-4 text-xs text-muted-foreground">A pessoa entra no Cada Ovelha com este e-mail e o acesso é ligado sozinho. Em seguida você manda o link pelo WhatsApp.</p>
                 <DialogFooter className="mt-4"><Button type="submit" disabled={pending}>{pending ? "Salvando…" : "Criar convite"}</Button></DialogFooter>
               </form>
             </DialogContent>
@@ -458,7 +458,7 @@ function DadosTab() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
-    a.download = `rebanho-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `cada-ovelha-backup-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
   }

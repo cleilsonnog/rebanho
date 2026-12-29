@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Verificar carteirinha", robots: { in
 // Página pública (QR Code da carteirinha): mostra só o necessário para conferir a membresia.
 async function buscar(id: string) {
   if (!idSchema.safeParse(id).success) return null
-  // Carteirinha de igreja bloqueada no Rebanho (ex.: cadastro falso) não confirma membresia.
+  // Carteirinha de igreja bloqueada no Cada Ovelha (ex.: cadastro falso) não confirma membresia.
   return db.member.findFirst({
     where: { id, church: { bloqueada: false } },
     select: {
@@ -78,7 +78,7 @@ export default async function VerificarPage({ params }: { params: Promise<{ id: 
         </CardContent>
       </Card>
       <p className="max-w-sm text-center text-xs text-muted-foreground">
-        Página pública de verificação do Rebanho. Exibe apenas dados mínimos, conforme a LGPD.
+        Página pública de verificação do Cada Ovelha. Exibe apenas dados mínimos, conforme a LGPD.
       </p>
     </div>
   )

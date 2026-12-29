@@ -105,7 +105,7 @@ describe("portal instalado no celular", () => {
     return { status: r.status, bytes: Buffer.from(await r.arrayBuffer()) }
   }
 
-  it("usa o nome e a logo da igreja; sem logo, bloqueada ou desconhecida, a marca do Rebanho", async () => {
+  it("usa o nome e a logo da igreja; sem logo, bloqueada ou desconhecida, a marca do Cada Ovelha", async () => {
     const c = await criarIgreja("Marca celular")
     const padrao = await lerIcone("/membro/icone/192")
     expect((await lerManifest(c.id)).name).toBe(c.nome)
@@ -119,9 +119,9 @@ describe("portal instalado no celular", () => {
     expect(comLogo.bytes.equals(padrao.bytes)).toBe(false)
 
     await db.church.update({ where: { id: c.id }, data: { bloqueada: true } })
-    expect((await lerManifest(c.id)).name).toBe("Portal do membro · Rebanho")
+    expect((await lerManifest(c.id)).name).toBe("Portal do membro · Cada Ovelha")
     expect((await lerIcone(m.icons[0].src)).bytes.equals(padrao.bytes)).toBe(true)
-    expect((await lerManifest()).name).toBe("Portal do membro · Rebanho")
+    expect((await lerManifest()).name).toBe("Portal do membro · Cada Ovelha")
   })
 
   it("o painel da equipe também instala com o nome e a logo da igreja", async () => {
@@ -134,8 +134,8 @@ describe("portal instalado no celular", () => {
     expect(m).toMatchObject({ id: "/app", start_url: "/app", scope: "/app", name: c.nome })
     expect(m.icons[0].src).toContain(`igreja=${c.id}`)
 
-    // Antes do login vale a igreja lembrada no aparelho; sem ela, a marca do Rebanho.
-    expect((await metadadosDoApp("app")).metadata.appleWebApp.title).toBe("Rebanho")
+    // Antes do login vale a igreja lembrada no aparelho; sem ela, a marca do Cada Ovelha.
+    expect((await metadadosDoApp("app")).metadata.appleWebApp.title).toBe("Cada Ovelha")
     pote.set(COOKIE_MARCA, c.id)
     expect((await metadadosDoApp("app")).metadata).toEqual(metadata)
   })

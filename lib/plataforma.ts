@@ -3,7 +3,7 @@ import "server-only"
 import { db } from "./db"
 import { contaLogada } from "./login"
 
-// Painel do dono da plataforma (/admin): todas as igrejas do Rebanho, para cuidar do negócio (clones, cadastros
+// Painel do dono da plataforma (/admin): todas as igrejas do Cada Ovelha, para cuidar do negócio (clones, cadastros
 // abandonados, bloqueios). Quem é dono vem da variável PLATFORM_ADMIN_EMAILS (e-mails separados por vírgula),
 // comparada com os e-mails verificados da conta logada no Clerk. Sem a variável, ninguém é dono.
 

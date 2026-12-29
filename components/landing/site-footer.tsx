@@ -31,7 +31,7 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <p className="mb-3 text-sm font-semibold">Rebanho</p>
+          <p className="mb-3 text-sm font-semibold">Cada Ovelha</p>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link href="/" className="hover:text-foreground">Início</Link></li>
             <li><Link href="/#precos" className="hover:text-foreground">Preços</Link></li>
@@ -44,7 +44,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground">
-          © 2026 Rebanho. Dados tratados conforme a LGPD.
+          © 2026 Cada Ovelha. Dados tratados conforme a LGPD.
         </p>
       </div>
     </footer>

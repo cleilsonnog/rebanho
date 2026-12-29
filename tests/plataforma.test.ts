@@ -73,7 +73,7 @@ describe("bloquear e apagar", () => {
     expect((await resolverAcesso([email])).tipo).toBe("ok")
 
     expect((await bloquearIgreja({ churchId: a.id, motivo: "cadastro duplicado" })).ok).toBe(true)
-    await expect(sessaoDaEquipe(clerk, a.id, async () => [])).rejects.toThrow("Esta igreja está bloqueada no Rebanho. Fale com o suporte.")
+    await expect(sessaoDaEquipe(clerk, a.id, async () => [])).rejects.toThrow("Esta igreja está bloqueada no Cada Ovelha. Fale com o suporte.")
     expect(await resolverAcesso([email])).toEqual({ tipo: "sem-acesso" })
 
     expect((await desbloquearIgreja(a.id)).ok).toBe(true)
@@ -118,7 +118,7 @@ describe("CNPJ único", () => {
     await logar(await criarUsuario(c.id, "admin"))
     expect(await updateChurch(dados("11222333000181"))).toEqual({
       ok: false,
-      error: "Este CNPJ já está cadastrado em outra igreja do Rebanho. Se a igreja é sua, fale com o suporte.",
+      error: "Este CNPJ já está cadastrado em outra igreja do Cada Ovelha. Se a igreja é sua, fale com o suporte.",
     })
     // A própria igreja pode salvar de novo com o mesmo CNPJ.
     await logar((await db.churchUser.findFirstOrThrow({ where: { churchId: a.id, papel: "admin" } })))

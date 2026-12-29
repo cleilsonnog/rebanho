@@ -102,7 +102,7 @@ const VISIVEL: Record<string, (papel: UserRole, professor: boolean) => boolean> 
 
 export function AppSidebar() {
   const pathname = usePathname()
-  // Nome, e-mail e igreja vêm do Rebanho; do Clerk só a foto da conta (se houver).
+  // Nome, e-mail e igreja vêm do Cada Ovelha; do Clerk só a foto da conta (se houver).
   const { user } = useUser()
   const { signOut } = useClerk()
   const me = useApp((s) => s.me)
@@ -127,7 +127,7 @@ export function AppSidebar() {
                 <ChurchLogo className="size-8 shrink-0 rounded-md" fallback={<LogoMark className="size-8 shrink-0" />} />
                 <div className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-heading text-base font-semibold">{igreja}</span>
-                  <span className="truncate text-xs text-muted-foreground">Rebanho</span>
+                  <span className="truncate text-xs text-muted-foreground">Cada Ovelha</span>
                 </div>
               </Link>
             </SidebarMenuButton>

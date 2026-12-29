@@ -30,7 +30,7 @@ export async function updateChurch(input: z.input<typeof churchSchema>) {
     if (digitos) {
       const [outra] = await db.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Church" WHERE regexp_replace(cnpj, '[^0-9]', '', 'g') = ${digitos} AND id <> ${church.id} LIMIT 1`
-      if (outra) throw new ActionError("Este CNPJ já está cadastrado em outra igreja do Rebanho. Se a igreja é sua, fale com o suporte.")
+      if (outra) throw new ActionError("Este CNPJ já está cadastrado em outra igreja do Cada Ovelha. Se a igreja é sua, fale com o suporte.")
     }
 
     const row = await db.church.update({ where: { id: church.id }, data: { ...c, ...endereco, ...posicao } })
