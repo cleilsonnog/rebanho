@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/backup", "schedule": "0 6 * * 0" }]
+  "crons": [{ "path": "/api/cron/backup", "schedule": "0 6 * * 0" }],
+  "redirects": [{ "source": "/((?!api/).*)", "destination": "https://cadaovelha.com.br/$1", "permanent": false }]
 }
