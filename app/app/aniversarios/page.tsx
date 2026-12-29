@@ -2,9 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { Cake, Droplets, MessageCircle, Send } from "lucide-react"
-import { toast } from "sonner"
+import { Cake, Droplets, MessageCircle } from "lucide-react"
 
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader, StatCard } from "@/components/app/page-header"
@@ -47,7 +45,6 @@ function Row({ m, dias, data, tipo, mensagem }: { m: Member; dias: number; data:
 }
 
 export default function AniversariosPage() {
-  const router = useRouter()
   const members = useApp((s) => s.members)
   const church = useApp((s) => s.church)
   const whatsapp = useApp((s) => s.whatsapp)
@@ -70,18 +67,7 @@ export default function AniversariosPage() {
 
   return (
     <>
-      <PageHeader title="Aniversários" description="Ninguém passa a data sem ser lembrado.">
-        <Button
-          variant="outline"
-          onClick={() =>
-            whatsapp.conectado
-              ? toast.success(`${semana.filter((s) => s.dias === 0).length} mensagem(ns) de hoje enviadas`)
-              : toast.info("Conecte o WhatsApp da igreja para envio automático", { action: { label: "Conectar", onClick: () => router.push("/app/whatsapp") } })
-          }
-        >
-          <Send /> Enviar parabéns de hoje
-        </Button>
-      </PageHeader>
+      <PageHeader title="Aniversários" description="Ninguém passa a data sem ser lembrado." />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Hoje" value={semana.filter((s) => s.dias === 0).length} icon={Cake} />

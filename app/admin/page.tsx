@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate } from "@/lib/format"
+import { situacaoPlano } from "@/lib/planos"
 import { donoDaPlataforma, listarIgrejas, ultimasAcoes } from "@/lib/plataforma"
 
 export const metadata: Metadata = { title: "Plataforma", robots: { index: false } }
@@ -49,12 +50,15 @@ export default async function PlataformaPage() {
               <TableHead className="pl-4">Igreja</TableHead>
               <TableHead className="hidden md:table-cell">Administrador</TableHead>
               <TableHead className="hidden sm:table-cell">Membros</TableHead>
+              <TableHead>Plano</TableHead>
               <TableHead className="hidden lg:table-cell">Cadastro</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {igrejas.map((i) => (
+            {igrejas.map((i) => {
+              const s = situacaoPlano({ plano: i.plano, ate: i.planoAte, ativos: i.ativos })
+              return (
               <TableRow key={i.id} className={i.bloqueada ? "bg-destructive/5" : undefined}>
                 <TableCell className="pl-4">
                   <p className="flex flex-wrap items-center gap-1.5 font-medium">
@@ -71,10 +75,18 @@ export default async function PlataformaPage() {
                   {i.admins.map((a) => <p key={a.email}>{a.nome} <span className="text-muted-foreground">· {a.email}</span></p>)}
                 </TableCell>
                 <TableCell className="hidden text-sm sm:table-cell">{i.membros} <span className="text-muted-foreground">· equipe {i.equipe}</span></TableCell>
+                <TableCell className="text-sm">
+                  {s.plano.nome}
+                  <p className={s.excedeu ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                    {i.ativos}{s.plano.limite ? ` de ${s.plano.limite}` : ""} ativos
+                    {i.planoAte && ` · ${s.plano.id === i.plano ? "até" : "venceu em"} ${new Date(i.planoAte).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
+                  </p>
+                </TableCell>
                 <TableCell className="hidden text-sm lg:table-cell">{formatDate(i.criadaEm.slice(0, 10))}</TableCell>
-                <TableCell className="pr-4"><AcoesIgreja id={i.id} nome={i.nome} bloqueada={i.bloqueada} /></TableCell>
+                <TableCell className="pr-4"><AcoesIgreja id={i.id} nome={i.nome} bloqueada={i.bloqueada} plano={i.plano} /></TableCell>
               </TableRow>
-            ))}
+              )
+            })}
           </TableBody>
         </Table>
       </Card>

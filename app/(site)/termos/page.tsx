@@ -1,5 +1,7 @@
 import Link from "next/link"
 
+import { DIAS_TOLERANCIA } from "@/lib/planos"
+
 export const metadata = { title: "Termos de Serviço e Responsabilidade" }
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -66,18 +68,32 @@ export default function TermosPage() {
 
       <Secao titulo="5. WhatsApp">
         <p>
-          A integração com o WhatsApp usa o número da própria igreja. Conexões feitas por QR Code não são oficiais do
+          Hoje, as mensagens são enviadas por quem clica, no próprio WhatsApp. A conexão com o número da igreja ainda não está
+          disponível; quando estiver, vale o seguinte. Conexões feitas por QR Code não são oficiais do
           WhatsApp, e o número pode ser bloqueado pela Meta. A igreja assume esse risco ao conectar o número. Para
           igrejas que precisam de estabilidade, recomendamos a API oficial.
         </p>
       </Secao>
 
-      <Secao titulo="6. Teste, assinatura e cancelamento">
+      <Secao titulo="6. Planos, limite de membros e cancelamento">
         <p>
-          O teste gratuito dura 14 dias. Depois dele, a assinatura é mensal ou anual e pode ser cancelada a qualquer
-          momento, sem multa. A qualquer momento, o administrador pode baixar uma cópia completa dos dados em
-          Configurações › Dados. Após o cancelamento, os dados ficam disponíveis para exportação por 30 dias e depois são
-          excluídos definitivamente.
+          O plano Semente é gratuito, sem prazo, para igrejas com até 100 membros ativos. Os planos pagos são mensais ou
+          anuais, mudam apenas o limite de membros ativos e estão descritos na{" "}
+          <Link href="/#precos" className="text-primary underline">página de preços</Link>.
+        </p>
+        <p>
+          Se a igreja passar do limite do plano, nenhum dado é apagado nem bloqueado. Ela tem {DIAS_TOLERANCIA} dias para escolher outro
+          plano; depois disso, só o cadastro de novos membros ativos fica suspenso até a escolha.
+        </p>
+        <p>
+          Não há fidelidade nem multa. O plano pago que não for renovado volta para o Semente, com os dados mantidos. A
+          qualquer momento, o administrador pode baixar uma cópia completa dos dados em Configurações › Dados. Se a igreja
+          pedir o encerramento da conta, os dados ficam disponíveis para exportação por 30 dias e depois são excluídos
+          definitivamente.
+        </p>
+        <p>
+          Contribuições de apoio ao Cada Ovelha são voluntárias, destinam-se ao desenvolvimento do sistema e não alteram o
+          plano nem dão acesso a funções.
         </p>
       </Secao>
 

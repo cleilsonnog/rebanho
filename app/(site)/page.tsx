@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Star,
   UserMinus,
   Users,
 } from "lucide-react"
@@ -27,8 +26,9 @@ import { ProductPreview } from "@/components/landing/product-preview"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { FEATURES } from "@/lib/features"
+import { DIAS_TOLERANCIA, PLANOS, preco, tamanho } from "@/lib/planos"
 
 const dores = [
   { icon: UserMinus, title: "Gente sumindo sem ninguém perceber", text: "O visitante não volta e o membro deixa de vir. Quando alguém nota, já passou o momento de ligar." },
@@ -39,7 +39,7 @@ const dores = [
 
 const recursos = [
   { icon: Users, title: "Membros, visitantes e líderes", text: "Histórico, ministério, cargo e situação de cada pessoa." },
-  { icon: MessageCircle, title: "WhatsApp integrado", text: "Conecte o número da igreja por QR Code." },
+  { icon: MessageCircle, title: "WhatsApp", text: "Parabéns com a mensagem pronta, em um toque. Envio automático em breve." },
   { icon: BarChart3, title: "Demografia", text: "Faixa etária, batismos, cargos e crescimento." },
   { icon: Search, title: "Busca instantânea", text: "Encontre qualquer informação em segundos." },
   { icon: KeyRound, title: "Níveis de acesso", text: "Cada função e cada filial vê só o que precisa." },
@@ -55,16 +55,10 @@ const portalItens = [
   { icon: CalendarDays, text: "Agenda da igreja e, se a igreja quiser, os aniversariantes do mês" },
 ]
 
-const depoimentos = [
-  { nome: "Pr. Roberto Siqueira", igreja: "Igreja Batista Esperança", texto: "Em uma semana a secretaria importou 600 fichas antigas. Hoje eu abro o celular e sei quem precisa de visita." },
-  { nome: "Dc. Helena Prado", igreja: "Comunidade Vida Nova", texto: "A prestação de contas na assembleia ficou simples. Os gráficos já saem prontos para mostrar." },
-  { nome: "Pra. Joana Martins", igreja: "Ministério Semear", texto: "As mensagens de aniversário pelo WhatsApp fizeram os irmãos se sentirem lembrados. Muitos vieram agradecer." },
-]
-
 const planoItens = [
-  "Membros ilimitados, organizados por família",
+  "Membros organizados por família",
   "Controle de visitantes e visitas pastorais",
-  "Aniversários automáticos no WhatsApp",
+  "Aniversariantes com mensagem pronta no WhatsApp",
   "Carteirinha com QR Code",
   "Portal do membro instalável no celular",
   "Mapa interativo de membros",
@@ -75,18 +69,19 @@ const planoItens = [
   "Módulo financeiro completo",
   "Agenda e eventos",
   "Usuários com níveis de acesso",
-  "Backup semanal e suporte prioritário",
+  "Backup semanal",
 ]
 
 const faq = [
   ["Consigo emitir certificados?", "Sim. Há modelos de batismo, apresentação de criança, curso, congresso, membresia e casamento, em três estilos. Você pode imprimir ou salvar em PDF, um por vez ou em lote."],
   ["Tem aplicativo para celular?", "O Cada Ovelha funciona no navegador do celular, sem baixar nada da loja. O portal do membro pode ser instalado na tela inicial como um aplicativo, no Android e no iPhone."],
   ["Os membros podem acessar?", "Sim, pelo portal do membro. A secretaria libera o acesso de cada pessoa (ou de todas com e-mail de uma vez) e o membro entra com o próprio e-mail ou a conta Google. Ele vê a carteirinha, os próprios dados, a célula, as escolas e a agenda, e pode pedir a correção de algum dado. Não vê dízimos nem dados de outras pessoas, e a secretaria pode cortar o acesso a qualquer momento."],
-  ["Já tenho uma lista de membros. Posso importar?", "Pode. Envie uma planilha (CSV ou Excel exportado em CSV) ou fotografe as fichas de papel. Você revisa os dados antes de salvar."],
-  ["Quantos membros posso cadastrar?", "Quantos quiser. Todos os planos têm membros ilimitados."],
-  ["Preciso pagar para testar?", "Não. São 14 dias grátis, sem cartão de crédito. Os dados de pagamento só são pedidos se você decidir continuar."],
-  ["E se eu quiser cancelar?", "É só cancelar no painel, sem multa e sem fidelidade. Você pode exportar todos os seus dados antes."],
-  ["Minha secretária não tem intimidade com tecnologia.", "As telas usam linguagem de igreja e o atendimento no WhatsApp ajuda na configuração inicial e na importação."],
+  ["Já tenho uma lista de membros. Posso importar?", "Pode. Envie uma planilha (CSV ou Excel exportado em CSV) e revise os dados antes de salvar. A leitura das fichas de papel por foto chega em breve."],
+  ["Quantos membros posso cadastrar?", "Até 100 membros ativos, o Cada Ovelha é grátis e sem prazo. Acima disso há planos para até 300, até 1.000 e sem limite. Visitantes, afastados e transferidos não contam."],
+  ["E se a igreja passar do limite do plano?", `Nada é perdido nem bloqueado. O painel avisa e vocês têm ${DIAS_TOLERANCIA} dias para escolher um plano. Depois disso, só não dá para cadastrar novos membros ativos até escolher.`],
+  ["Preciso pagar para começar?", "Não. O plano Semente é grátis, com todas as funções, e não pede cartão de crédito."],
+  ["E se eu quiser cancelar?", "Basta não renovar: não há multa nem fidelidade. A igreja volta para o plano grátis, com todos os dados, e você pode exportá-los quando quiser."],
+  ["Minha secretária não tem intimidade com tecnologia.", "As telas usam linguagem de igreja e há uma planilha modelo pronta para a importação."],
   ["Como funciona a carteirinha com QR Code?", "Cada carteirinha tem um QR Code que abre uma página pública mostrando nome, igreja e se a membresia está ativa. Não é preciso app para escanear."],
   ["Minha igreja tem filiais. Como fica?", "Tudo numa conta só. Cada filial tem endereço, dirigente e pino no mapa, e membros e células são filtrados por filial. A secretaria ou o pastor de uma filial pode ter acesso só a ela, enquanto a sede vê tudo."],
   ["Dá para acompanhar as células?", "Sim. Cada célula tem líderes, colíderes, anfitrião e membros, e fica no mapa na casa do anfitrião. O pastor ou a secretaria publica o estudo da semana, e o líder marca a presença, os visitantes e as observações de cada reunião. O líder só vê a própria célula e pode imprimir o estudo ou salvá-lo em PDF."],
@@ -102,7 +97,7 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklch,var(--primary)_18%,transparent),transparent)]" />
         <div className="mx-auto max-w-6xl px-4 pt-16 pb-10 text-center md:pt-24">
           <Badge variant="secondary" className="mb-6 h-7 px-3 text-sm">
-            <Sparkles className="text-highlight-foreground dark:text-highlight" /> Importe suas fichas antigas pela câmera
+            <Sparkles className="text-highlight-foreground dark:text-highlight" /> Grátis para igrejas com até 100 membros ativos
           </Badge>
           <h1 className="mx-auto max-w-4xl text-4xl font-semibold text-balance sm:text-5xl md:text-6xl">
             Cada ovelha conhecida pelo nome, <span className="text-primary italic">nenhuma esquecida</span>.
@@ -112,15 +107,15 @@ export default function LandingPage() {
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button size="lg" className="h-11 px-6 text-base" asChild>
-              <Link href="/criar-conta">Começar teste grátis <ArrowRight /></Link>
+              <Link href="/criar-conta">Criar conta grátis <ArrowRight /></Link>
             </Button>
             <Button size="lg" variant="outline" className="h-11 px-6 text-base" asChild>
               <Link href="/#precos">Ver planos e preços</Link>
             </Button>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">14 dias grátis · sem cartão de crédito · membros ilimitados</p>
+          <p className="mt-4 text-sm text-muted-foreground">Grátis até 100 membros ativos · sem prazo · sem cartão de crédito</p>
           <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {["Feito para a rotina de igreja", "Importação por foto ou planilha", "Adequado à LGPD"].map((t) => (
+            {["Feito para a rotina de igreja", "Importação por planilha", "Adequado à LGPD"].map((t) => (
               <span key={t} className="flex items-center gap-1.5"><Check className="size-4 text-success" /> {t}</span>
             ))}
           </div>
@@ -161,7 +156,7 @@ export default function LandingPage() {
           <Badge variant="outline" className="mb-4">Primeiro dia</Badge>
           <h2 className="text-3xl font-semibold text-balance md:text-4xl">Comece com a igreja já cadastrada, não com uma tela vazia.</h2>
           <p className="mt-4 text-muted-foreground">
-            Traga a planilha que você já usa ou fotografe as fichas de papel. O Cada Ovelha preenche os campos e você só confere antes de salvar.
+            Traga a planilha que você já usa. O Cada Ovelha liga as colunas aos campos e você só confere antes de salvar.
           </p>
           <Button className="mt-6" variant="secondary" asChild>
             <Link href="/funcionalidades/importar-fichas">Como funciona a importação <ArrowRight /></Link>
@@ -178,8 +173,8 @@ export default function LandingPage() {
           <Card className="border-primary/30 bg-primary/5">
             <CardHeader>
               <Smartphone className="mb-2 size-8 text-primary" />
-              <CardTitle>Foto da ficha</CardTitle>
-              <CardDescription>Aponte a câmera para a ficha. Nome, telefone, nascimento e endereço já vêm preenchidos.</CardDescription>
+              <CardTitle className="flex items-center gap-2">Foto da ficha <Badge variant="secondary">em breve</Badge></CardTitle>
+              <CardDescription>Aponte a câmera para a ficha de papel e confira os campos já preenchidos.</CardDescription>
             </CardHeader>
           </Card>
         </div>
@@ -275,86 +270,44 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Depoimentos */}
-      <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto max-w-6xl px-4 py-20">
-          <h2 className="mx-auto max-w-2xl text-center text-3xl font-semibold md:text-4xl">
-            Feito para a rotina de igreja, não adaptado de um sistema genérico
-          </h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {depoimentos.map((d) => (
-              <figure key={d.nome} className="rounded-2xl bg-primary-foreground/10 p-6 ring-1 ring-primary-foreground/15">
-                <div className="flex gap-0.5 text-highlight">
-                  {Array.from({ length: 5 }, (_, i) => <Star key={i} className="size-4 fill-current" />)}
-                </div>
-                <blockquote className="mt-4 text-pretty">“{d.texto}”</blockquote>
-                <figcaption className="mt-4 text-sm">
-                  <span className="font-semibold">{d.nome}</span>
-                  <span className="block opacity-75">{d.igreja}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Preços */}
       <section id="precos" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold text-balance md:text-4xl">Um plano completo. Você escolhe como pagar.</h2>
-          <p className="mt-4 text-muted-foreground">Membros ilimitados e todas as funcionalidades nos dois planos.</p>
+          <h2 className="text-3xl font-semibold text-balance md:text-4xl">Grátis para igreja pequena. Barato quando ela cresce.</h2>
+          <p className="mt-4 text-muted-foreground">Todas as funções em todos os planos. O que muda é só o tamanho da igreja.</p>
         </div>
-        <div className="mx-auto mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
-          <Card className="relative border-primary shadow-xl shadow-primary/10 ring-1 ring-primary">
-            <Badge className="absolute -top-3 left-6 bg-highlight text-highlight-foreground">Mais escolhido</Badge>
-            <CardHeader>
-              <CardTitle className="text-xl">Anual</CardTitle>
-              <CardDescription>Economize R$ 118 por ano</CardDescription>
-              <p className="pt-4">
-                <span className="font-heading text-5xl font-semibold">R$ 470</span>
-                <span className="text-muted-foreground">/ano</span>
-              </p>
-              <p className="text-sm text-muted-foreground">ou 12x de R$ 39,17 no cartão</p>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2 text-sm">
-                {planoItens.map((i) => (
-                  <li key={i} className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {i}</li>
-                ))}
-              </ul>
-            </CardContent>
-            <CardFooter className="flex-col items-stretch gap-2">
-              <Button size="lg" asChild><Link href="/criar-conta?plano=anual">Começar teste grátis</Link></Button>
-              <p className="text-center text-xs text-muted-foreground">Cartão, Pix ou boleto</p>
-            </CardFooter>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Mensal</CardTitle>
-              <CardDescription>Sem fidelidade, cancele quando quiser</CardDescription>
-              <p className="pt-4">
-                <span className="font-heading text-5xl font-semibold">R$ 49</span>
-                <span className="text-muted-foreground">/mês</span>
-              </p>
-              <p className="text-sm text-muted-foreground">cobrado mensalmente</p>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2 text-sm">
-                {planoItens.map((i) => (
-                  <li key={i} className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {i}</li>
-                ))}
-              </ul>
-            </CardContent>
-            <CardFooter className="flex-col items-stretch gap-2">
-              <Button size="lg" variant="outline" asChild><Link href="/criar-conta?plano=mensal">Começar teste grátis</Link></Button>
-              <p className="text-center text-xs text-muted-foreground">Cartão, Pix ou boleto</p>
-            </CardFooter>
-          </Card>
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PLANOS.map((p) => (
+            <Card key={p.id} className={p.mes === 0 ? "border-primary shadow-xl shadow-primary/10 ring-1 ring-primary" : ""}>
+              <CardHeader>
+                <CardTitle className="text-xl">{p.nome}</CardTitle>
+                <CardDescription>{tamanho(p)}</CardDescription>
+                <p className="pt-4">
+                  <span className="font-heading text-4xl font-semibold">{p.mes === 0 ? "Grátis" : preco(p.mes)}</span>
+                  {p.mes > 0 && <span className="text-muted-foreground">/mês</span>}
+                </p>
+                <p className="text-sm text-muted-foreground">{p.mes === 0 ? "sem prazo para acabar" : `ou ${preco(p.ano)} por ano`}</p>
+              </CardHeader>
+              <CardFooter className="mt-auto">
+                <Button className="w-full" variant={p.mes === 0 ? "default" : "outline"} asChild>
+                  <Link href="/criar-conta">{p.mes === 0 ? "Criar conta grátis" : "Começar grátis"}</Link>
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
         </div>
-        <div className="mx-auto mt-10 grid max-w-4xl gap-4 text-sm sm:grid-cols-3">
+        <div className="mt-8 rounded-2xl border bg-muted/30 p-8">
+          <p className="font-medium">Em todos os planos</p>
+          <ul className="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {planoItens.map((i) => (
+              <li key={i} className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {i}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-8 grid gap-4 text-sm sm:grid-cols-3">
           {[
-            { icon: ShieldCheck, t: "14 dias grátis", d: "Sem cartão de crédito." },
-            { icon: Lock, t: "Sem fidelidade", d: "Cancele sem multa." },
+            { icon: ShieldCheck, t: "Passou do limite?", d: `Nada é perdido nem bloqueado. São ${DIAS_TOLERANCIA} dias para escolher um plano; depois, só não entram novos membros ativos.` },
+            { icon: Lock, t: "Sem fidelidade", d: "Pare quando quiser, sem multa." },
             { icon: CloudUpload, t: "Backup semanal", d: "Automático, guardado por um mês." },
           ].map((g) => (
             <div key={g.t} className="flex items-start gap-3 rounded-xl border p-4">
@@ -390,9 +343,9 @@ export default function LandingPage() {
             Importe sua lista hoje e tenha membresia, visitantes e finanças à vista no mesmo dia.
           </p>
           <Button size="lg" className="mt-8 h-11 bg-highlight px-6 text-base text-highlight-foreground hover:bg-highlight/90" asChild>
-            <Link href="/criar-conta">Começar teste grátis <ArrowRight /></Link>
+            <Link href="/criar-conta">Criar conta grátis <ArrowRight /></Link>
           </Button>
-          <p className="mt-3 text-sm opacity-75">14 dias grátis · sem cartão de crédito</p>
+          <p className="mt-3 text-sm opacity-75">Grátis até 100 membros ativos · sem cartão de crédito</p>
         </div>
       </section>
     </>

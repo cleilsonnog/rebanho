@@ -2,15 +2,14 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Camera, Download, FileSpreadsheet, Loader2, ScanText, Upload } from "lucide-react"
+import { Camera, Download, FileSpreadsheet, Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -222,88 +221,16 @@ function Planilha() {
 }
 
 function Foto() {
-  const addMember = useApp((s) => s.addMember)
-  const congregacoes = useCongregacoesPermitidas()
-  const enderecoIgreja = useApp((s) => s.church.endereco)
-  const [img, setImg] = React.useState<string>()
-  const [lendo, setLendo] = React.useState(false)
-  const [campos, setCampos] = React.useState<Record<CampoKey, string> | null>(null)
-
-  function onFile(file: File) {
-    setImg(URL.createObjectURL(file))
-    setLendo(true)
-    setCampos(null)
-    // Demonstração: simula a leitura da ficha. Em produção, envie a imagem para um modelo de visão (ex.: Claude) e preencha com a resposta.
-    setTimeout(() => {
-      setCampos({ nome: "Rute Almeida Barbosa", telefone: "(62) 98123-4567", email: "", nascimento: "1979-03-14", sexo: "F", bairro: "Vila Nova", rua: "Rua 220, 45", cargo: "Membro" })
-      setLendo(false)
-    }, 1800)
-  }
-
-  async function salvar(e: React.FormEvent) {
-    e.preventDefault()
-    if (!campos) return
-    const m = buildMember((k) => campos[k], congregacoes[0] ?? "", enderecoIgreja)
-    const erro = memberSchema.safeParse(m).error?.issues[0]
-    if (erro) return toast.error(erro.message)
-    const r = await addMember(m)
-    if (!r.ok) return toast.error(r.error)
-    toast.success(`${r.data.nome} cadastrado(a) a partir da foto`)
-    setImg(undefined)
-    setCampos(null)
-  }
-
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader><CardTitle>1. Fotografe a ficha</CardTitle><CardDescription>No celular, a câmera abre direto.</CardDescription></CardHeader>
-        <CardContent>
-          {img ? (
-            <div className="relative overflow-hidden rounded-xl border">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="Ficha enviada" className="max-h-96 w-full object-contain" />
-              {lendo && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/70 backdrop-blur-sm">
-                  <ScanText className="size-10 animate-pulse text-primary" />
-                  <p className="text-sm font-medium">Lendo os campos…</p>
-                </div>
-              )}
-            </div>
-          ) : (
-            <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-12 text-center transition hover:border-primary hover:bg-primary/5">
-              <Camera className="size-12 text-primary" />
-              <p className="font-medium">Tirar foto ou escolher imagem</p>
-              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-            </label>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><CardTitle>2. Confira e salve</CardTitle><CardDescription>Corrija o que precisar antes de gravar.</CardDescription></CardHeader>
-        <CardContent>
-          {!campos ? (
-            <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
-              {lendo ? <Loader2 className="animate-spin" /> : "Os campos lidos aparecem aqui."}
-            </div>
-          ) : (
-            <form onSubmit={salvar}>
-              <FieldGroup className="grid gap-3 sm:grid-cols-2">
-                {CAMPOS.map((c) => (
-                  <Field key={c.key} className={c.key === "nome" ? "sm:col-span-2" : ""}>
-                    <FieldLabel htmlFor={c.key}>{c.label}</FieldLabel>
-                    <Input id={c.key} type={c.key === "nascimento" ? "date" : "text"} value={campos[c.key]} onChange={(e) => setCampos({ ...campos, [c.key]: e.target.value })} />
-                  </Field>
-                ))}
-              </FieldGroup>
-              <div className="mt-6 flex gap-2">
-                <Button type="button" variant="outline" onClick={() => { setImg(undefined); setCampos(null) }}>Descartar</Button>
-                <Button type="submit" className="flex-1">Salvar e próxima ficha</Button>
-              </div>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+        <Camera className="size-12 text-muted-foreground" />
+        <p className="font-medium">Leitura da ficha por foto: em breve</p>
+        <p className="max-w-md text-sm text-muted-foreground">
+          Por enquanto, digite as fichas de papel na planilha modelo e importe todas de uma vez.
+        </p>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -319,11 +246,11 @@ export default function ImportarPage() {
 
   return (
     <>
-      <PageHeader title="Importar membros" description="Traga a lista que você já tem: planilha ou foto das fichas de papel." />
+      <PageHeader title="Importar membros" description="Traga a planilha que você já tem." />
       <Tabs defaultValue="planilha">
         <TabsList>
           <TabsTrigger value="planilha"><FileSpreadsheet /> Planilha</TabsTrigger>
-          <TabsTrigger value="foto"><Camera /> Foto da ficha</TabsTrigger>
+          <TabsTrigger value="foto"><Camera /> Foto da ficha <Badge variant="secondary">em breve</Badge></TabsTrigger>
         </TabsList>
         <TabsContent value="planilha"><Planilha /></TabsContent>
         <TabsContent value="foto"><Foto /></TabsContent>

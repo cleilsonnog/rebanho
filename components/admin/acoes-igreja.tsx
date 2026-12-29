@@ -2,20 +2,25 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Ban, LockOpen, Trash2 } from "lucide-react"
+import { Ban, LockOpen, Sprout, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { apagarIgreja, bloquearIgreja, desbloquearIgreja } from "@/lib/actions/plataforma"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { apagarIgreja, bloquearIgreja, definirPlano, desbloquearIgreja } from "@/lib/actions/plataforma"
 import type { ActionResult } from "@/lib/action"
+import { PLANOS, tamanho, type PlanoId } from "@/lib/planos"
 
-/** Bloquear, desbloquear e apagar uma igreja no painel do dono da plataforma. */
-export function AcoesIgreja({ id, nome, bloqueada }: { id: string; nome: string; bloqueada: boolean }) {
+/** Liberar plano, bloquear, desbloquear e apagar uma igreja no painel do dono da plataforma. */
+export function AcoesIgreja({ id, nome, bloqueada, plano }: { id: string; nome: string; bloqueada: boolean; plano: PlanoId }) {
   const router = useRouter()
   const [dialogo, setDialogo] = React.useState<"bloquear" | "apagar" | null>(null)
+  const [planoAberto, setPlanoAberto] = React.useState(false)
+  const [novoPlano, setNovoPlano] = React.useState(plano)
+  const [meses, setMeses] = React.useState<0 | 1 | 12>(1)
   const [texto, setTexto] = React.useState("")
   const [pendente, iniciar] = React.useTransition()
 
@@ -25,12 +30,14 @@ export function AcoesIgreja({ id, nome, bloqueada }: { id: string; nome: string;
       if (!r.ok) return void toast.error(r.error)
       toast.success(sucesso)
       setDialogo(null)
+      setPlanoAberto(false)
       setTexto("")
       router.refresh()
     })
 
   return (
     <div className="flex justify-end gap-1">
+      <Button size="sm" variant="outline" onClick={() => { setNovoPlano(plano); setPlanoAberto(true) }}><Sprout /> Plano</Button>
       {bloqueada ? (
         <Button size="sm" variant="outline" disabled={pendente} onClick={() => rodar(() => desbloquearIgreja(id), "Igreja desbloqueada")}>
           <LockOpen /> Desbloquear
@@ -63,6 +70,39 @@ export function AcoesIgreja({ id, nome, bloqueada }: { id: string; nome: string;
                 Apagar para sempre
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={planoAberto} onOpenChange={setPlanoAberto}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Plano de {nome}</DialogTitle>
+            <DialogDescription>Libere depois de receber o pagamento. Renovar o mesmo plano soma ao tempo que ainda falta.</DialogDescription>
+          </DialogHeader>
+          <Field>
+            <FieldLabel>Plano</FieldLabel>
+            <Select value={novoPlano} onValueChange={(v) => setNovoPlano(v as PlanoId)}>
+              <SelectTrigger className="w-full" aria-label="Plano"><SelectValue /></SelectTrigger>
+              <SelectContent>{PLANOS.map((p) => <SelectItem key={p.id} value={p.id}>{p.nome} · {tamanho(p)}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          {novoPlano !== "semente" && (
+            <Field>
+              <FieldLabel>Duração</FieldLabel>
+              <Select value={String(meses)} onValueChange={(v) => setMeses(Number(v) as 0 | 1 | 12)}>
+                <SelectTrigger className="w-full" aria-label="Duração"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 mês</SelectItem>
+                  <SelectItem value="12">1 ano</SelectItem>
+                  <SelectItem value="0">Sem prazo (cortesia)</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPlanoAberto(false)}>Cancelar</Button>
+            <Button disabled={pendente} onClick={() => rodar(() => definirPlano({ churchId: id, plano: novoPlano, meses }), "Plano atualizado")}>Liberar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

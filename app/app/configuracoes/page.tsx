@@ -1,13 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { Check, Copy, Database, Download, ImageUp, Loader2, MapPin, Plus, Send, Trash2 } from "lucide-react"
+import { useSearchParams } from "next/navigation"
+import { Copy, Database, Download, ImageUp, Loader2, MapPin, Plus, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { ChurchLogo } from "@/components/app/church-logo"
 import { ConviteEquipe } from "@/components/app/convite-equipe"
 import { FiliaisSettings } from "@/components/app/filiais-settings"
 import { HistoricoSettings } from "@/components/app/historico"
+import { PlanoTab } from "@/components/app/plano"
 import { PortalSettings } from "@/components/app/portal-settings"
 import { PinPicker } from "@/components/app/pin-picker"
 import { PageHeader } from "@/components/app/page-header"
@@ -19,7 +21,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -393,42 +394,6 @@ function UsuariosTab() {
   )
 }
 
-function PlanoTab() {
-  return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card>
-        <CardHeader><CardTitle>Teste grátis</CardTitle><CardDescription>14 dias restantes</CardDescription></CardHeader>
-        <CardContent>
-          <Progress value={0} />
-          <p className="mt-3 text-sm text-muted-foreground">Tudo liberado durante o teste. Escolha um plano para continuar depois.</p>
-        </CardContent>
-      </Card>
-      {[
-        { nome: "Anual", preco: "R$ 470/ano", extra: "12x de R$ 39,17 · economize R$ 118", destaque: true },
-        { nome: "Mensal", preco: "R$ 49/mês", extra: "Sem fidelidade", destaque: false },
-      ].map((p) => (
-        <Card key={p.nome} className={p.destaque ? "border-primary ring-1 ring-primary" : ""}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">{p.nome} {p.destaque && <Badge className="bg-highlight text-highlight-foreground">Mais escolhido</Badge>}</CardTitle>
-            <p className="font-heading text-3xl font-semibold">{p.preco}</p>
-            <CardDescription>{p.extra}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            {["Membros ilimitados", "Todas as funcionalidades", "Cartão, Pix ou boleto"].map((i) => (
-              <p key={i} className="flex gap-2"><Check className="size-4 text-success" />{i}</p>
-            ))}
-          </CardContent>
-          <CardFooter>
-            <Button className="w-full" variant={p.destaque ? "default" : "outline"} onClick={() => toast.info("Integre um gateway (ex.: Stripe, Asaas ou Mercado Pago) para cobrar.")}>
-              Assinar {p.nome.toLowerCase()}
-            </Button>
-          </CardFooter>
-        </Card>
-      ))}
-    </div>
-  )
-}
-
 function DadosTab() {
   const store = useAppStore()
   const loadDemoData = useApp((s) => s.loadDemoData)
@@ -508,6 +473,7 @@ function DadosTab() {
 }
 
 export default function ConfiguracoesPage() {
+  const aba = useSearchParams().get("aba") ?? "igreja"
   const papel = useApp((s) => s.me.papel)
 
   if (papel !== "admin")
@@ -521,7 +487,7 @@ export default function ConfiguracoesPage() {
   return (
     <>
       <PageHeader title="Configurações" />
-      <Tabs defaultValue="igreja">
+      <Tabs key={aba} defaultValue={aba}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="igreja">Igreja</TabsTrigger>
           <TabsTrigger value="filiais">Filiais</TabsTrigger>
@@ -536,7 +502,7 @@ export default function ConfiguracoesPage() {
         <TabsContent value="usuarios"><UsuariosTab /></TabsContent>
         <TabsContent value="portal" className="mt-4"><PortalSettings /></TabsContent>
         <TabsContent value="historico" className="mt-4"><HistoricoSettings /></TabsContent>
-        <TabsContent value="plano"><PlanoTab /></TabsContent>
+        <TabsContent value="plano" className="mt-4"><PlanoTab /></TabsContent>
         <TabsContent value="dados"><DadosTab /></TabsContent>
       </Tabs>
     </>

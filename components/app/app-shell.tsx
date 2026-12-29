@@ -5,9 +5,9 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 
 import { AppSidebar } from "@/components/app/app-sidebar"
+import { AvisoLimite } from "@/components/app/plano"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { canWrite } from "@/lib/permissions"
 import { AppStoreProvider, useApp } from "@/lib/store"
@@ -30,8 +30,6 @@ function Shell({ children }: { children: React.ReactNode }) {
       <SidebarInset>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur">
           <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mx-1 h-5" />
-          <span className="text-sm text-muted-foreground">Teste grátis: 14 dias restantes</span>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             {podeCadastrar && (
@@ -41,7 +39,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
-        <div className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 lg:p-8">{children}</div>
+        <div className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 lg:p-8"><AvisoLimite />{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

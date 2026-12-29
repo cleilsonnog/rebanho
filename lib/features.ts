@@ -1,7 +1,7 @@
 import {
   Award,
   Cake,
-  Camera,
+  FileSpreadsheet,
   GraduationCap,
   HandCoins,
   HeartHandshake,
@@ -34,7 +34,7 @@ export const FEATURES: Feature[] = [
     short: "Ficha completa com histórico, ministérios, cargo e situação.",
     description:
       "Cada pessoa tem uma ficha única com dados pessoais, família, endereço, batismo, cargos e ministérios. Visitantes, membros e líderes ficam no mesmo lugar, com filtros que respondem em segundos.",
-    bullets: ["Membros ilimitados", "Filtros por congregação, cargo e situação", "Histórico de visitas na ficha", "Exportação para planilha"],
+    bullets: ["Todas as funções, grátis até 100 membros ativos", "Filtros por congregação, cargo e situação", "Histórico de visitas na ficha", "Exportação para planilha"],
     appHref: "/app/membros",
   },
   {
@@ -49,12 +49,12 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: "importar-fichas",
-    icon: Camera,
-    title: "Importar fichas pela câmera",
-    short: "Fotografe a ficha de papel e só confira os campos.",
+    icon: FileSpreadsheet,
+    title: "Importar membros",
+    short: "Traga a planilha que a igreja já usa, sem redigitar nomes.",
     description:
-      "Sua secretaria não precisa redigitar anos de cadastro. Envie uma planilha ou fotografe as fichas antigas: o sistema preenche os campos e você só revisa antes de salvar.",
-    bullets: ["Importação de planilha CSV/Excel", "Leitura de ficha por foto", "Revisão antes de gravar", "Detecção de duplicados"],
+      "Sua secretaria não precisa redigitar anos de cadastro. Envie uma planilha, ligue as colunas aos campos e revise antes de salvar. A leitura das fichas de papel por foto está a caminho.",
+    bullets: ["Importação de planilha CSV/Excel", "Planilha modelo pronta para preencher", "Revisão antes de gravar", "Leitura de ficha por foto (em breve)"],
     appHref: "/app/importar",
   },
   {
@@ -71,10 +71,10 @@ export const FEATURES: Feature[] = [
     slug: "aniversarios-no-whatsapp",
     icon: Cake,
     title: "Aniversários no WhatsApp",
-    short: "Lembretes automáticos de aniversário e de batismo.",
+    short: "Aniversariantes da semana com a mensagem de parabéns pronta.",
     description:
-      "Conecte o WhatsApp da igreja e programe mensagens de parabéns. Você também recebe o aviso antes da data para ligar ou visitar.",
-    bullets: ["Mensagem personalizada", "Envio automático ou manual", "Aniversário de batismo", "Lista semanal para o pastor"],
+      "Veja quem faz aniversário, de vida e de batismo, e envie os parabéns com um toque: o WhatsApp abre com a mensagem da igreja já escrita. O envio automático está a caminho.",
+    bullets: ["Mensagem personalizada", "Lista dos próximos 7 dias", "Aniversário de batismo", "Envio automático (em breve)"],
     appHref: "/app/aniversarios",
   },
   {

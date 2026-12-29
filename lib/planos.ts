@@ -1,0 +1,59 @@
+// Planos do Cada Ovelha: todas as funções em todos, muda só o tamanho da igreja (membros ativos).
+// Usado no servidor (vale: lib/limite.ts), no painel e no site. Mudou um preço, muda aqui.
+
+export type PlanoId = "semente" | "broto" | "arvore" | "floresta"
+
+export interface Plano {
+  id: PlanoId
+  nome: string
+  /** Máximo de membros ativos; `null` = sem limite. */
+  limite: number | null
+  /** Preço em reais; 0 = grátis. */
+  mes: number
+  ano: number
+}
+
+export const PLANOS: Plano[] = [
+  { id: "semente", nome: "Semente", limite: 100, mes: 0, ano: 0 },
+  { id: "broto", nome: "Broto", limite: 300, mes: 19.9, ano: 199 },
+  { id: "arvore", nome: "Árvore", limite: 1000, mes: 39.9, ano: 399 },
+  { id: "floresta", nome: "Floresta", limite: null, mes: 69.9, ano: 699 },
+]
+
+/** Dias para escolher um plano depois de passar do limite; até lá, tudo continua igual. */
+export const DIAS_TOLERANCIA = 30
+
+export const planoPorId = (id: PlanoId) => PLANOS.find((p) => p.id === id)!
+
+export const preco = (v: number) => (Number.isInteger(v) ? `R$ ${v}` : `R$ ${v.toFixed(2).replace(".", ",")}`)
+
+export const tamanho = ({ limite }: Plano) =>
+  limite === null ? "Sem limite de membros" : `Até ${limite.toLocaleString("pt-BR")} membros ativos`
+
+/** O que o painel recebe do servidor sobre o plano da igreja (datas em ISO). */
+export interface PlanoDaIgreja {
+  plano: PlanoId
+  /** Fim do plano pago; sem data = sem prazo. */
+  ate?: string
+  /** Quando passou do limite (começo dos 30 dias). */
+  limiteDesde?: string
+  ativos: number
+}
+
+/** Plano que vale hoje (pago vencido volta para o Semente) e como a igreja está em relação ao limite. */
+export function situacaoPlano({ plano, ate, limiteDesde, ativos }: PlanoDaIgreja, agora = new Date()) {
+  const vigente = planoPorId(ate && new Date(ate) <= agora ? "semente" : plano)
+  const { limite } = vigente
+  const prazo = limiteDesde ? new Date(new Date(limiteDesde).getTime() + DIAS_TOLERANCIA * 86_400_000) : null
+  const prazoVencido = prazo !== null && prazo <= agora
+  return {
+    plano: vigente,
+    ativos,
+    excedeu: limite !== null && ativos > limite,
+    /** Até quando dá para cadastrar acima do limite. */
+    prazo,
+    prazoVencido,
+    /** Cabem mais `n` membros ativos? Dentro dos 30 dias, sempre. */
+    cabem: (n: number) => limite === null || ativos + n <= limite || !prazoVencido,
+  }
+}

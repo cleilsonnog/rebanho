@@ -28,6 +28,9 @@ const chaveNome = (nome: string) =>
     .trim()
 
 export async function listarIgrejas() {
+  const ativos = new Map(
+    (await db.member.groupBy({ by: ["churchId"], where: { status: "ativo" }, _count: true })).map((g) => [g.churchId, g._count])
+  )
   const igrejas = await db.church.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -44,6 +47,9 @@ export async function listarIgrejas() {
     cnpj: i.cnpj,
     criadaEm: i.createdAt.toISOString(),
     membros: i._count.members,
+    ativos: ativos.get(i.id) ?? 0,
+    plano: i.plano,
+    planoAte: i.planoAte?.toISOString(),
     equipe: i._count.users,
     admins: i.users,
     bloqueada: i.bloqueada,

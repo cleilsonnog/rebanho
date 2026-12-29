@@ -1,3 +1,5 @@
+import type { PlanoDaIgreja } from "./planos"
+
 export type MemberStatus = "ativo" | "afastado" | "visitante" | "transferido"
 export type Sexo = "M" | "F"
 
@@ -250,4 +252,10 @@ export interface AppData {
   schoolLessons: SchoolLesson[]
   users: AppUser[]
   whatsapp: WhatsAppSettings
+  /** Plano e limite; só para o admin e quem cadastra membros. */
+  plano?: PlanoDaIgreja
+  /** Chave Pix do apoio ao Cada Ovelha; só para admin, pastor e tesouraria, e só se estiver configurada. */
+  pixApoio?: string
+  /** WhatsApp de quem cuida do Cada Ovelha (só números, com DDD), para contratar um plano. */
+  contato?: string
 }

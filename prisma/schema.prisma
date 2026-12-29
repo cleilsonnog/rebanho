@@ -43,6 +43,12 @@ model Church {
   bloqueada      Boolean @default(false)
   bloqueioMotivo String?
 
+  /// Plano (lib/planos.ts). Pago vencido (planoAte no passado) vale como semente; planoAte vazio = sem prazo.
+  plano       Plano     @default(semente)
+  planoAte    DateTime?
+  /// Quando passou do limite de membros ativos: começo dos 30 dias de tolerância (lib/limite.ts).
+  limiteDesde DateTime?
+
   /// O que o portal do membro mostra além dos dados da própria pessoa (só nomes; a igreja escolhe).
   portalAniversariantes Boolean @default(false)
   portalColegasCelula   Boolean @default(false)
@@ -134,6 +140,13 @@ model Congregation {
   users     ChurchUser[]
 
   @@unique([churchId, nome])
+}
+
+enum Plano {
+  semente
+  broto
+  arvore
+  floresta
 }
 
 enum MemberStatus {

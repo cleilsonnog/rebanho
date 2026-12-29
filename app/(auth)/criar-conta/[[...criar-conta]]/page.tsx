@@ -9,7 +9,7 @@ export default function CriarContaPage() {
   return (
     <>
       <ul className="mb-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        {["14 dias grátis", "Sem cartão de crédito", "Membros ilimitados"].map((t) => (
+        {["Grátis até 100 membros ativos", "Sem prazo", "Sem cartão de crédito"].map((t) => (
           <li key={t} className="flex items-center gap-1.5"><Check className="size-4 text-success" /> {t}</li>
         ))}
       </ul>

@@ -3,22 +3,25 @@ import { MessageCircle } from "lucide-react"
 
 import { Logo } from "@/components/brand"
 import { Button } from "@/components/ui/button"
+import { contatoWhatsApp } from "@/lib/contato"
 import { FEATURES } from "@/lib/features"
+import { whatsappLink } from "@/lib/format"
 
 export function SiteFooter() {
+  const contato = contatoWhatsApp()
   return (
     <footer className="border-t bg-muted/30">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-4">
         <div className="space-y-4 md:col-span-2">
           <Logo />
           <p className="max-w-sm text-sm text-muted-foreground">
-            Gestão de membros, visitas, finanças e comunicação para igrejas de todos os tamanhos. 100% online, com backup diário.
+            Gestão de membros, visitas, finanças e comunicação para igrejas de todos os tamanhos. 100% online, com backup semanal.
           </p>
-          <Button variant="outline" asChild>
-            <a href="https://wa.me/5562999999999" target="_blank" rel="noreferrer">
+          {contato && <Button variant="outline" asChild>
+            <a href={whatsappLink(contato)} target="_blank" rel="noreferrer">
               <MessageCircle /> Fale conosco no WhatsApp
             </a>
-          </Button>
+          </Button>}
         </div>
         <div>
           <p className="mb-3 text-sm font-semibold">Funcionalidades</p>

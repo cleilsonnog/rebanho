@@ -8,6 +8,7 @@ import { db } from "../db"
 import { filialDe, memberInclude, membrosScope, toDate, toMember } from "../data"
 import type { ChurchUser } from "../generated/prisma/client"
 import { aproximar, bairrosGuardados, chaveBairro, consultarBairro, espera, posicaoDoMembro, type Ponto } from "../geocode"
+import { exigirVaga } from "../limite"
 import { limitar } from "../rate-limit"
 import { idSchema, importMembersSchema, memberSchema, type MemberInput } from "../validations"
 
@@ -41,6 +42,7 @@ function toRow({ endereco, congregacao: _c, nascimento, dataBatismo, membroDesde
 
 export async function createMember(input: MemberInput) {
   return secureAction("membros", memberSchema, input, async (m, { church, user }, registrar) => {
+    await exigirVaga(church, m.status === "ativo" ? 1 : 0)
     const congs = await congregacoes(church.id)
     const row = await db.member.create({
       data: { ...toRow(m), ...(await posicaoDoMembro(m.endereco)), churchId: church.id, congregationId: congregationId(congs, m.congregacao, user) },
@@ -56,6 +58,7 @@ export async function updateMember(id: string, input: MemberInput) {
   return secureAction("membros", schema, { id, member: input }, async ({ id, member: m }, { church, user }, registrar) => {
     const congs = await congregacoes(church.id)
     const atual = await db.member.findFirstOrThrow({ where: { id, churchId: church.id, ...membrosScope(user) } })
+    await exigirVaga(church, m.status === "ativo" && atual.status !== "ativo" ? 1 : 0)
     const row = await db.member.update({
       where: { id, churchId: church.id },
       data: { ...toRow(m), ...(await posicaoDoMembro(m.endereco, atual)), congregationId: congregationId(congs, m.congregacao, user) },
@@ -78,6 +81,7 @@ export async function deleteMember(id: string) {
 export async function importMembers(input: MemberInput[]) {
   return secureAction("membros", importMembersSchema, input, async (ms, { church, user }, registrar) => {
     await limitar("importacao", user.id)
+    await exigirVaga(church, ms.filter((m) => m.status === "ativo").length)
     const congs = await congregacoes(church.id)
     const nomes = new Map([...congs.values()].map((c) => [c.id, c.nome]))
     // Só bairros já guardados; os novos são localizados aos poucos pela tela do mapa (localizarMembros).

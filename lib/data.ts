@@ -3,6 +3,8 @@ import "server-only"
 import { db } from "./db"
 import { ActionError, type Session } from "./church"
 import type * as P from "./generated/prisma/client"
+import { contatoWhatsApp } from "./contato"
+import { planoDaIgreja } from "./limite"
 import { canRead, canWrite, memberScope } from "./permissions"
 import type {
   AppData,
@@ -319,7 +321,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
   const turmas = { churchId, ...turmasVisiveis(user) }
   const professorSo = Object.keys(turmasVisiveis(user)).length > 0
 
-  const [filiais, members, families, correcoes, visits, transactions, events, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users] = await Promise.all([
+  const [filiais, members, families, correcoes, visits, transactions, events, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
     loadFiliais(church),
     db.member.findMany({ where: membrosWhere, include: memberInclude, orderBy: { nome: "asc" } }),
     // Só as famílias de quem a pessoa vê (o líder, as da célula; a filial, as da filial).
@@ -347,6 +349,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     db.schoolClass.findMany({ where: turmas, include: schoolClassInclude, orderBy: [{ inicio: "desc" }, { nome: "asc" }] }),
     db.schoolLesson.findMany({ where: { churchId, class: turmasVisiveis(user) }, include: schoolLessonInclude, orderBy: { data: "desc" } }),
     admin ? db.churchUser.findMany({ where: { churchId }, include: userInclude, orderBy: { createdAt: "asc" } }) : [],
+    canWrite(user.papel, "membros") ? planoDaIgreja(church) : undefined,
   ])
 
   return {
@@ -370,6 +373,9 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     schoolLessons: schoolLessons.map(toSchoolLesson),
     users: users.map(toUser),
     whatsapp: toWhatsApp(church),
+    plano,
+    pixApoio: ["admin", "pastor", "tesouraria"].includes(user.papel) ? process.env.PIX_APOIO?.trim() || undefined : undefined,
+    contato: admin ? contatoWhatsApp() : undefined,
   }
 }
 

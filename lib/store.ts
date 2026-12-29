@@ -15,6 +15,7 @@ import * as portal from "./actions/portal"
 import * as schools from "./actions/schools"
 import * as users from "./actions/users"
 import * as visits from "./actions/visits"
+import { situacaoPlano } from "./planos"
 import type {
   AppData,
   AppUser,
@@ -336,6 +337,17 @@ export function useApp<T>(selector?: (s: AppState) => T) {
 }
 
 export const useMember = (id: string) => useApp((s) => s.members.find((m) => m.id === id))
+
+/** Situação do plano. Para o admin, que recebe todos os membros, a conta acompanha o que ele acabou de mudar. */
+export function usePlano() {
+  const plano = useApp((s) => s.plano)
+  const admin = useApp((s) => s.me.papel === "admin")
+  const members = useApp((s) => s.members)
+  return React.useMemo(
+    () => plano && situacaoPlano(admin ? { ...plano, ativos: members.filter((m) => m.status === "ativo").length } : plano),
+    [plano, admin, members]
+  )
+}
 
 /** Sede e filiais em que o usuário pode cadastrar: só a dele, se o acesso for restrito a uma filial. */
 export function useCongregacoesPermitidas() {

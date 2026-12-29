@@ -8,6 +8,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, XAx
 import { CellStudyCard } from "@/components/app/cell-study"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader, StatCard } from "@/components/app/page-header"
+import { ApoioCard } from "@/components/app/plano"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,7 +20,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { MONTHS, TODAY, age, ageBands, daysUntilBirthday, formatBRL, formatAxisBRL, formatDate, inicioDaSemana, parseISO } from "@/lib/format"
+import { MONTHS, MONTHS_LONG, TODAY, age, ageBands, daysUntilBirthday, formatBRL, formatAxisBRL, formatDate, inicioDaSemana, parseISO } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 
@@ -149,7 +150,7 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle>Fluxo financeiro {TODAY.getFullYear()}</CardTitle>
             <CardDescription>
-              Outubro: {formatBRL(data.doMesAtual.entradas)} de entradas e {formatBRL(data.doMesAtual.saidas)} de saídas
+              {MONTHS_LONG[TODAY.getMonth()]}: {formatBRL(data.doMesAtual.entradas)} de entradas e {formatBRL(data.doMesAtual.saidas)} de saídas
             </CardDescription>
             <CardAction>
               <Button variant="ghost" size="sm" asChild><Link href="/app/financeiro">Ver financeiro <ArrowRight /></Link></Button>
@@ -293,6 +294,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       )}
+
+      <ApoioCard className="mt-4" />
     </>
   )
 }
