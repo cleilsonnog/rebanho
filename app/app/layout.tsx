@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
 import { ShieldOff } from "lucide-react"
@@ -6,6 +7,17 @@ import { Logo } from "@/components/brand"
 import { AppShell } from "@/components/app/app-shell"
 import { ActionError, SemIgreja, getSession } from "@/lib/church"
 import { loadAppData } from "@/lib/data"
+import { metadadosDoApp } from "@/lib/marca"
+
+// Nome e logo da igreja aberta na aba e no painel instalado no celular. Sem sessão ou sem igreja, o layout redireciona.
+export async function generateMetadata(): Promise<Metadata> {
+  const session = await getSession().catch((e) => {
+    if (e instanceof ActionError) return null
+    throw e
+  })
+  const { marca, metadata } = await metadadosDoApp("app", session?.church.id)
+  return { ...metadata, ...(marca && { title: { default: marca.nome, template: `%s · ${marca.nome}` } }) }
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { userId } = await auth({ treatPendingAsSignedOut: false })

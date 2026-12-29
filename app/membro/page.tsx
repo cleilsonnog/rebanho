@@ -15,7 +15,7 @@ import { PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, for
 import { db } from "@/lib/db"
 import { carregarPortal, resolverAcesso } from "@/lib/portal"
 import { contaLogada } from "@/lib/login"
-import { buscarMarca, iconeDaIgreja } from "@/lib/marca"
+import { metadadosDoApp } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
 type Busca = Promise<{ igreja?: string; ver?: string }>
@@ -31,14 +31,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Busca }
   const { userId } = await auth({ treatPendingAsSignedOut: false })
   const acesso = userId ? (await acessoDaConta((await searchParams).igreja)).acesso : undefined
   const id = acesso?.tipo === "ok" ? acesso.churchId : undefined
-  const marca = await buscarMarca(id)
-  return {
-    title: "Portal do membro",
-    robots: { index: false },
-    manifest: `/membro/manifest.webmanifest${id ? `?igreja=${id}` : ""}`,
-    appleWebApp: { capable: true, title: marca?.sigla || "Minha igreja", statusBarStyle: "default" },
-    icons: { apple: { url: iconeDaIgreja(180, id ? { id, logoUrl: marca?.logoUrl } : undefined), sizes: "180x180" } },
-  }
+  return { title: "Portal do membro", robots: { index: false }, ...(await metadadosDoApp("membro", id)).metadata }
 }
 
 export const viewport: Viewport = { themeColor: "#5f3cc5" }

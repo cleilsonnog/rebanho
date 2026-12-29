@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { GET as manifestPainel } from "@/app/app/manifest.webmanifest/route"
 import { GET as entrada } from "@/app/i/[id]/route"
 import { GET as icone } from "@/app/membro/icone/[tamanho]/route"
 import { GET as manifest } from "@/app/membro/manifest.webmanifest/route"
@@ -8,7 +9,7 @@ import { COOKIE_IGREJA } from "@/lib/church"
 import { db } from "@/lib/db"
 import type { Church } from "@/lib/generated/prisma/client"
 import { gravarLogo } from "@/lib/logo"
-import { COOKIE_MARCA, buscarMarca, marcaDoAparelho } from "@/lib/marca"
+import { COOKIE_MARCA, buscarMarca, marcaDoAparelho, metadadosDoApp } from "@/lib/marca"
 
 import { apagarIgrejasDeTeste, criarIgreja, PREFIXO } from "./helpers"
 
@@ -120,6 +121,22 @@ describe("portal instalado no celular", () => {
     expect((await lerManifest(c.id)).name).toBe("Portal do membro · Rebanho")
     expect((await lerIcone(m.icons[0].src)).bytes.equals(padrao.bytes)).toBe(true)
     expect((await lerManifest()).name).toBe("Portal do membro · Rebanho")
+  })
+
+  it("o painel da equipe também instala com o nome e a logo da igreja", async () => {
+    const c = await criarIgreja("Marca painel")
+    await gravarLogo(c.id, new File([png], "logo.png", { type: "image/png" }))
+    const { metadata } = await metadadosDoApp("app", c.id)
+    expect(metadata.appleWebApp.title).toBe(c.nome)
+    expect(metadata.icons.apple.url).toContain(`igreja=${c.id}`)
+    const m = await (await manifestPainel(new Request(`http://localhost${metadata.manifest}`))).json()
+    expect(m).toMatchObject({ id: "/app", start_url: "/app", scope: "/app", name: c.nome })
+    expect(m.icons[0].src).toContain(`igreja=${c.id}`)
+
+    // Antes do login vale a igreja lembrada no aparelho; sem ela, a marca do Rebanho.
+    expect((await metadadosDoApp("app")).metadata.appleWebApp.title).toBe("Rebanho")
+    pote.set(COOKIE_MARCA, c.id)
+    expect((await metadadosDoApp("app")).metadata).toEqual(metadata)
   })
 
   it("logo ilegível não quebra o ícone", async () => {

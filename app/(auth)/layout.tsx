@@ -1,8 +1,14 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { Quote } from "lucide-react"
 
 import { MarcaEntrada } from "@/components/marca-igreja"
-import { marcaDoAparelho } from "@/lib/marca"
+import { marcaDoAparelho, metadadosDoApp } from "@/lib/marca"
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { marca, metadata } = await metadadosDoApp("app")
+  return { ...metadata, ...(marca && { title: { default: marca.nome, template: `%s · ${marca.nome}` } }) }
+}
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
