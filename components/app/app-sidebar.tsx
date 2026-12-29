@@ -107,6 +107,7 @@ export function AppSidebar() {
   const { signOut } = useClerk()
   const me = useApp((s) => s.me)
   const igreja = useApp((s) => s.church.nome)
+  const igrejaId = useApp((s) => s.church.id)
   const papel = me.papel
   const professor = useApp((s) => s.schoolClasses.length > 0)
   const nome = me.nome || me.email
@@ -125,8 +126,8 @@ export function AppSidebar() {
               <Link href="/app">
                 <ChurchLogo className="size-8 shrink-0 rounded-md" fallback={<LogoMark className="size-8 shrink-0" />} />
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate font-heading text-base font-semibold">Rebanho</span>
-                  <span className="truncate text-xs text-muted-foreground">{igreja}</span>
+                  <span className="truncate font-heading text-base font-semibold">{igreja}</span>
+                  <span className="truncate text-xs text-muted-foreground">Rebanho</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -188,7 +189,7 @@ export function AppSidebar() {
                     <Link href="/admin"><ShieldCheck /> Plataforma (dono)</Link>
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onSelect={() => signOut({ redirectUrl: "/entrar" })}>
+                <DropdownMenuItem onSelect={() => signOut({ redirectUrl: `/i/${igrejaId}` })}>
                   <LogOut /> Sair
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -57,6 +57,10 @@ export default function PrivacidadePage() {
             são consultados. As imagens do mapa vêm do OpenStreetMap.
           </li>
           <li>A logo da igreja fica guardada no nosso banco de dados (logos enviadas antes de novembro de 2026 ficaram no Clerk).</li>
+          <li>
+            Um cookie lembra no aparelho a última igreja aberta, para a tela de entrada mostrar o nome e a logo dela. Ele não
+            dá acesso a nenhum dado; para apagá-lo, use &quot;Não é a sua igreja?&quot; na tela de entrada.
+          </li>
         </ul>
       </Secao>
 

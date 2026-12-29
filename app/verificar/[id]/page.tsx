@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { BadgeCheck, CircleAlert } from "lucide-react"
 
 import { Logo } from "@/components/brand"
+import { MarcaIgreja } from "@/components/marca-igreja"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { Card, CardContent } from "@/components/ui/card"
 import { db } from "@/lib/db"
@@ -45,7 +46,7 @@ export default async function VerificarPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 bg-muted/40 p-4">
-      <Logo />
+      {m ? <MarcaIgreja marca={{ nome: m.church.nome, logoUrl: m.church.logoUrl ?? undefined }} /> : <Logo />}
       <Card className="w-full max-w-sm">
         <CardContent className="py-4 text-center">
           {!m ? (
@@ -58,13 +59,6 @@ export default async function VerificarPage({ params }: { params: Promise<{ id: 
             <>
               <MemberAvatar nome={m.nome} className="mx-auto size-20 text-2xl" />
               <p className="mt-4 font-heading text-2xl font-semibold">{m.nome}</p>
-              <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                {m.church.logoUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.church.logoUrl} alt="" className="size-6 object-contain" />
-                )}
-                {m.church.nome}
-              </p>
               <div
                 className={`mt-6 flex items-center justify-center gap-2 rounded-xl p-3 font-medium ${
                   m.status === "ativo" ? "bg-success/12 text-success" : "bg-highlight/20 text-highlight-foreground"
@@ -84,7 +78,7 @@ export default async function VerificarPage({ params }: { params: Promise<{ id: 
         </CardContent>
       </Card>
       <p className="max-w-sm text-center text-xs text-muted-foreground">
-        Página pública de verificação. Exibe apenas dados mínimos, conforme a LGPD.
+        Página pública de verificação do Rebanho. Exibe apenas dados mínimos, conforme a LGPD.
       </p>
     </div>
   )

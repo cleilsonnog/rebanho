@@ -5,7 +5,7 @@ import type { Church } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 /**
- * Logo da igreja (guardada no Clerk), ou `fallback` se não houver. `<img>` comum de propósito: carrega na hora,
+ * Logo da igreja (servida em /logo/[id]), ou `fallback` se não houver. `<img>` comum de propósito: carrega na hora,
  * inclusive na impressão, onde o carregamento preguiçoso do next/image deixaria a logo de fora.
  */
 export function LogoImg({

@@ -8,6 +8,7 @@ import { loadFiliais, toChurch, toWhatsApp } from "../data"
 import { ActionError } from "../church"
 import { clearChurchData, insertDemoData } from "../demo"
 import { geocodeEndereco } from "../geocode"
+import { gravarLogo, logoSchema } from "../logo"
 import { limitar } from "../rate-limit"
 import { Prisma } from "../generated/prisma/client"
 import { churchSchema, filialSchema, idSchema, whatsappSchema } from "../validations"
@@ -137,25 +138,9 @@ export async function loadDemoData() {
   })
 }
 
-const logoSchema = z
-  .instanceof(File, { message: "Escolha uma imagem" })
-  .refine((f) => ["image/png", "image/jpeg", "image/webp"].includes(f.type), "Use uma imagem PNG, JPG ou WebP")
-  .refine((f) => f.size <= 1_000_000, "A imagem deve ter no máximo 1 MB")
-
-/**
- * Guarda a logo no banco (ChurchLogo) e anota na igreja o endereço /logo/[id], com a versão no fim para o navegador
- * não mostrar a antiga. Logos enviadas antes de 01/11/2026 ficaram no Clerk e continuam pelo endereço de lá.
- */
 export async function updateLogo(form: FormData) {
   return secureAction("configuracoes", logoSchema, form.get("logo"), async (file, { church }, registrar) => {
-    const dados = new Uint8Array(await file.arrayBuffer())
-    const logo = await db.churchLogo.upsert({
-      where: { churchId: church.id },
-      create: { churchId: church.id, dados, tipo: file.type },
-      update: { dados, tipo: file.type },
-    })
-    const logoUrl = `/logo/${church.id}?v=${logo.updatedAt.getTime()}`
-    await db.church.update({ where: { id: church.id }, data: { logoUrl } })
+    const logoUrl = await gravarLogo(church.id, file)
     registrar("Trocou a logo da igreja")
     return logoUrl
   })

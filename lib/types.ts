@@ -160,6 +160,7 @@ export interface Filial {
 }
 
 export interface Church {
+  id: string
   nome: string
   sigla: string
   cnpj: string

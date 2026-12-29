@@ -105,7 +105,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
             <p className="truncate font-semibold">{church.nome}</p>
             <p className="text-xs text-muted-foreground">Portal do membro</p>
           </div>
-          <SairButton />
+          <SairButton para={`/i/${acesso.churchId}?para=membro`} />
         </div>
       </header>
 

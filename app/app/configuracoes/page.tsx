@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, Database, Download, ImageUp, Loader2, MapPin, Plus, Send, Trash2 } from "lucide-react"
+import { Check, Copy, Database, Download, ImageUp, Loader2, MapPin, Plus, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { ChurchLogo } from "@/components/app/church-logo"
@@ -25,24 +25,15 @@ import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify, useFormAction } from "@/hooks/use-form-action"
+import { reduzirLogo } from "@/lib/imagem"
 import { ROLE_LABEL, ROLE_PERMISSIONS } from "@/lib/format"
 import { useApp, useAppStore } from "@/lib/store"
 import type { AppUser, Church, UserRole } from "@/lib/types"
 import { churchSchema, inviteSchema } from "@/lib/validations"
 
-/** Reduz a imagem para no máximo 512 px antes de enviar: fica leve e cabe no limite das Server Actions. */
-async function reduzir(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file)
-  const escala = Math.min(1, 512 / Math.max(img.width, img.height))
-  const canvas = document.createElement("canvas")
-  canvas.width = Math.round(img.width * escala)
-  canvas.height = Math.round(img.height * escala)
-  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height)
-  return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error("imagem"))), "image/png"))
-}
-
 function LogoCard() {
   const temLogo = useApp((s) => Boolean(s.church.logoUrl))
+  const id = useApp((s) => s.church.id)
   const updateLogo = useApp((s) => s.updateLogo)
   const removeLogo = useApp((s) => s.removeLogo)
   const [enviando, setEnviando] = React.useState(false)
@@ -54,7 +45,7 @@ function LogoCard() {
     setEnviando(true)
     try {
       const form = new FormData()
-      form.set("logo", new File([await reduzir(file)], "logo.png", { type: "image/png" }))
+      form.set("logo", await reduzirLogo(file))
       await notify(updateLogo(form), "Logo atualizada")
     } catch {
       toast.error("Não foi possível ler essa imagem. Tente outra.")
@@ -68,7 +59,7 @@ function LogoCard() {
     <Card>
       <CardHeader>
         <CardTitle>Logo da igreja</CardTitle>
-        <CardDescription>Aparece no menu, nas carteirinhas, nos certificados e no estudo impresso.</CardDescription>
+        <CardDescription>Aparece na tela de entrada, no menu, nas carteirinhas, nos certificados e no estudo impresso.</CardDescription>
       </CardHeader>
       <CardContent className="flex items-center gap-4">
         <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
@@ -87,6 +78,24 @@ function LogoCard() {
           <p className="text-xs text-muted-foreground">PNG com fundo transparente fica melhor.</p>
         </div>
       </CardContent>
+      <CardFooter className="flex-col items-start gap-2">
+        <p className="text-sm text-muted-foreground">
+          Mande estes links para o seu pessoal: a tela de entrada já abre com a logo e o nome da igreja.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {([["equipe", "Link da equipe"], ["membro", "Link dos membros"]] as const).map(([para, texto]) => (
+            <Button
+              key={para}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigator.clipboard.writeText(`${window.location.origin}/i/${id}?para=${para}`).then(() => toast.success("Link copiado"))}
+            >
+              <Copy /> {texto}
+            </Button>
+          ))}
+        </div>
+      </CardFooter>
     </Card>
   )
 }

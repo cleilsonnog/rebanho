@@ -90,7 +90,8 @@ function FamiliaCard({ m, podeEditar, comEndereco }: { m: Member; podeEditar: bo
 function PortalCard({ m }: { m: Member }) {
   const setPortalAccess = useApp((s) => s.setPortalAccess)
   const church = useApp((s) => s.church.nome)
-  const link = typeof window === "undefined" ? "/membro" : `${window.location.origin}/membro`
+  const id = useApp((s) => s.church.id)
+  const link = `${typeof window === "undefined" ? "" : window.location.origin}/i/${id}?para=membro`
   const convite = `Olá, ${m.nome.split(" ")[0]}! A ${church} liberou o seu acesso ao portal do membro: carteirinha, célula, escolas e agenda. Entre em ${link} com o e-mail ${m.email}.`
 
   async function mudar(portal: boolean) {

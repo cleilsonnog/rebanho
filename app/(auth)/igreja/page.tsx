@@ -37,7 +37,7 @@ export default async function IgrejaPage() {
       {vinculos.length > 0 && (
         <div className="mb-8 space-y-2">
           {vinculos.map((v) => (
-            <AbrirIgreja key={v.id} id={v.churchId} nome={v.church.nome} detalhe={ROLE_LABEL[v.papel]} desativado={!v.ativo} />
+            <AbrirIgreja key={v.id} id={v.churchId} nome={v.church.nome} logoUrl={v.church.logoUrl ?? undefined} detalhe={ROLE_LABEL[v.papel]} desativado={!v.ativo} />
           ))}
         </div>
       )}

@@ -7,6 +7,8 @@ import { auth } from "@clerk/nextjs/server"
 import { ActionError, COOKIE_IGREJA, criarIgrejaPara } from "../church"
 import { db } from "../db"
 import { contaLogada } from "../login"
+import { gravarLogo, logoSchema } from "../logo"
+import { lembrarMarca } from "../marca"
 import { limitar } from "../rate-limit"
 import { idSchema, newChurchSchema } from "../validations"
 
@@ -21,6 +23,7 @@ async function abrir(churchId: string) {
     path: "/",
     maxAge: 365 * 86_400,
   })
+  await lembrarMarca(churchId)
 }
 
 /** Abre a igreja no painel (só se a conta fizer parte da equipe dela). */
@@ -40,6 +43,10 @@ export async function criarIgreja(_: { error?: string } | undefined, form: FormD
   if (!conta) redirect("/entrar")
   const nome = newChurchSchema.safeParse({ nome: form.get("nome") })
   if (!nome.success) return { error: nome.error.issues[0].message }
+  // A logo é opcional; o navegador manda um arquivo vazio quando nada foi escolhido.
+  const enviada = form.get("logo")
+  const logo = enviada instanceof File && enviada.size > 0 ? logoSchema.safeParse(enviada) : undefined
+  if (logo && !logo.success) return { error: logo.error.issues[0].message }
   if (!conta.emails[0]) return { error: "Confirme o seu e-mail no login antes de cadastrar a igreja." }
   let churchId
   try {
@@ -50,6 +57,8 @@ export async function criarIgreja(_: { error?: string } | undefined, form: FormD
     console.error("[criarIgreja]", e)
     return { error: "Não foi possível cadastrar a igreja. Tente de novo." }
   }
+  // A igreja já existe: se a logo falhar, o cadastro segue e ela pode ser enviada em Configurações.
+  if (logo) await gravarLogo(churchId, logo.data).catch((e) => console.error("[criarIgreja] logo", e))
   await abrir(churchId)
   redirect("/app")
 }

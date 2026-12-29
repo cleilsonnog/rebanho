@@ -240,6 +240,7 @@ export function cellScope(user: P.ChurchUser): P.Prisma.CellWhereInput {
 }
 
 export const toChurch = (r: P.Church, filiais: Filial[]): Church => ({
+  id: r.id,
   nome: r.nome,
   sigla: r.sigla,
   cnpj: r.cnpj,

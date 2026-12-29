@@ -249,7 +249,7 @@ export const seedCertificates: IssuedCertificate[] = seedMembers
     detalhe: i % 3 === 0 ? "Curso de Discipulado — 12 aulas" : "Batismo nas águas",
   }))
 
-export const seedChurch: Church = {
+export const seedChurch: Omit<Church, "id"> = {
   nome: "Igreja Comunidade Monte Hermom",
   sigla: "MH",
   cnpj: "12.345.678/0001-95",
