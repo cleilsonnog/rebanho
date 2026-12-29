@@ -3,8 +3,9 @@ import { timingSafeEqual } from "node:crypto"
 import { limparHistorico } from "@/lib/audit"
 import { backupSemanal } from "@/lib/backup"
 
-// Chamada pela Vercel Cron todo domingo (vercel.json). A Vercel manda `Authorization: Bearer <CRON_SECRET>`;
-// sem esse segredo a rota não faz nada, então ninguém de fora consegue disparar nem ver o resultado.
+// Chamada todo domingo pela Vercel Cron (vercel.json) ou pelo timer da VPS (scripts/vps/instalar.sh), que mandam
+// `Authorization: Bearer <CRON_SECRET>`; sem esse segredo a rota não faz nada, então ninguém de fora consegue
+// disparar nem ver o resultado.
 // Aproveita a rotina semanal para apagar o histórico de alterações com mais de 12 meses (lib/audit.ts).
 
 export const maxDuration = 60
@@ -29,6 +30,6 @@ export async function GET(request: Request) {
     return Response.json(r)
   } catch (e) {
     console.error("[backup]", e)
-    return Response.json({ erro: "Falha no backup. Veja os logs da Vercel." }, { status: 500 })
+    return Response.json({ erro: "Falha no backup. Veja os logs do servidor." }, { status: 500 })
   }
 }
