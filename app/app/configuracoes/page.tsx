@@ -59,7 +59,7 @@ function LogoCard() {
     <Card>
       <CardHeader>
         <CardTitle>Logo da igreja</CardTitle>
-        <CardDescription>Aparece na tela de entrada, no menu, nas carteirinhas, nos certificados e no estudo impresso.</CardDescription>
+        <CardDescription>Aparece na tela de entrada, no ícone do portal no celular, no menu, nas carteirinhas, nos certificados e no estudo impresso.</CardDescription>
       </CardHeader>
       <CardContent className="flex items-center gap-4">
         <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">

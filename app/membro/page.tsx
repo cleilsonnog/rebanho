@@ -1,3 +1,4 @@
+import { cache } from "react"
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
 import { headers } from "next/headers"
@@ -14,14 +15,30 @@ import { PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, for
 import { db } from "@/lib/db"
 import { carregarPortal, resolverAcesso } from "@/lib/portal"
 import { contaLogada } from "@/lib/login"
+import { buscarMarca, iconeDaIgreja } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: "Portal do membro",
-  robots: { index: false },
-  // Instalável no celular (PWA): o manifest é só do portal.
-  manifest: "/membro/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Minha igreja", statusBarStyle: "default" },
+type Busca = Promise<{ igreja?: string; ver?: string }>
+
+/** Uma vez por requisição: a página e os metadados usam o mesmo resultado. */
+const acessoDaConta = cache(async (igreja?: string) => {
+  const emails = (await contaLogada())?.emails ?? []
+  return { emails, acesso: await resolverAcesso(emails, igreja) }
+})
+
+// Instalável no celular (PWA): o manifest é só do portal, com o nome e a logo da igreja da pessoa.
+export async function generateMetadata({ searchParams }: { searchParams: Busca }): Promise<Metadata> {
+  const { userId } = await auth({ treatPendingAsSignedOut: false })
+  const acesso = userId ? (await acessoDaConta((await searchParams).igreja)).acesso : undefined
+  const id = acesso?.tipo === "ok" ? acesso.churchId : undefined
+  const marca = await buscarMarca(id)
+  return {
+    title: "Portal do membro",
+    robots: { index: false },
+    manifest: `/membro/manifest.webmanifest${id ? `?igreja=${id}` : ""}`,
+    appleWebApp: { capable: true, title: marca?.sigla || "Minha igreja", statusBarStyle: "default" },
+    icons: { apple: { url: iconeDaIgreja(180, id ? { id, logoUrl: marca?.logoUrl } : undefined), sizes: "180x180" } },
+  }
 }
 
 export const viewport: Viewport = { themeColor: "#5f3cc5" }
@@ -50,13 +67,12 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0)
 
-export default async function PortalPage({ searchParams }: { searchParams: Promise<{ igreja?: string; ver?: string }> }) {
+export default async function PortalPage({ searchParams }: { searchParams: Busca }) {
   // Sessão "pendente" (logado, sem igreja escolhida) é o normal aqui: o membro não faz parte da organização.
   const { userId } = await auth({ treatPendingAsSignedOut: false })
   if (!userId) redirect("/membro/entrar")
-  const emails = (await contaLogada())?.emails ?? []
   const { igreja, ver } = await searchParams
-  const acesso = await resolverAcesso(emails, igreja)
+  const { emails, acesso } = await acessoDaConta(igreja)
 
   if (acesso.tipo === "sem-acesso")
     return (

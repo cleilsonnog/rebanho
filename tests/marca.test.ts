@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { GET as entrada } from "@/app/i/[id]/route"
+import { GET as icone } from "@/app/membro/icone/[tamanho]/route"
+import { GET as manifest } from "@/app/membro/manifest.webmanifest/route"
 import { criarIgreja as cadastrar } from "@/lib/actions/igreja"
 import { COOKIE_IGREJA } from "@/lib/church"
 import { db } from "@/lib/db"
 import type { Church } from "@/lib/generated/prisma/client"
+import { gravarLogo } from "@/lib/logo"
 import { COOKIE_MARCA, buscarMarca, marcaDoAparelho } from "@/lib/marca"
 
 import { apagarIgrejasDeTeste, criarIgreja, PREFIXO } from "./helpers"
@@ -87,5 +90,42 @@ describe("logo no cadastro da igreja", () => {
     const svg = new File(["<svg/>"], "x.svg", { type: "image/svg+xml" })
     expect(await cadastrar(undefined, form("Marca svg", svg))).toEqual({ error: "Use uma imagem PNG, JPG ou WebP" })
     expect(await db.church.count({ where: { nome: `${PREFIXO}Marca svg` } })).toBe(0)
+  })
+})
+
+describe("portal instalado no celular", () => {
+  // PNG de 1x1 válido.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
+  const lerManifest = async (igreja = "") => (await manifest(new Request(`http://localhost/membro/manifest.webmanifest${igreja && `?igreja=${igreja}`}`))).json()
+  const lerIcone = async (caminho: string) => {
+    const url = new URL(caminho, "http://localhost")
+    const r = await icone(new Request(url), { params: Promise.resolve({ tamanho: url.pathname.split("/").pop()! }) })
+    return { status: r.status, bytes: Buffer.from(await r.arrayBuffer()) }
+  }
+
+  it("usa o nome e a logo da igreja; sem logo, bloqueada ou desconhecida, a marca do Rebanho", async () => {
+    const c = await criarIgreja("Marca celular")
+    const padrao = await lerIcone("/membro/icone/192")
+    expect((await lerManifest(c.id)).name).toBe(c.nome)
+    expect((await lerManifest(c.id)).icons[0].src).toBe("/membro/icone/192")
+
+    await gravarLogo(c.id, new File([png], "logo.png", { type: "image/png" }))
+    const m = await lerManifest(c.id)
+    expect(m).toMatchObject({ id: "/membro", start_url: "/membro", name: c.nome })
+    const comLogo = await lerIcone(m.icons[0].src)
+    expect(comLogo.status).toBe(200)
+    expect(comLogo.bytes.equals(padrao.bytes)).toBe(false)
+
+    await db.church.update({ where: { id: c.id }, data: { bloqueada: true } })
+    expect((await lerManifest(c.id)).name).toBe("Portal do membro · Rebanho")
+    expect((await lerIcone(m.icons[0].src)).bytes.equals(padrao.bytes)).toBe(true)
+    expect((await lerManifest()).name).toBe("Portal do membro · Rebanho")
+  })
+
+  it("logo ilegível não quebra o ícone", async () => {
+    const c = await criarIgreja("Marca ilegivel")
+    await gravarLogo(c.id, new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" }))
+    expect((await lerIcone(`/membro/icone/512?igreja=${c.id}`)).status).toBe(200)
+    expect((await lerIcone("/membro/icone/999")).status).toBe(404)
   })
 })
