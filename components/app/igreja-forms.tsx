@@ -6,7 +6,7 @@ import { toast } from "sonner"
 
 import { LogoImg } from "@/components/app/church-logo"
 import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { criarIgreja, escolherIgreja } from "@/lib/actions/igreja"
 import { reduzirLogo } from "@/lib/imagem"
@@ -36,10 +36,13 @@ export function AbrirIgreja({ id, nome, logoUrl, detalhe, desativado }: { id: st
   )
 }
 
-/** Cadastro de igreja nova, já com a logo (opcional): quem cadastra vira o administrador. */
+/** Cadastro de igreja nova, já com o WhatsApp e a logo (opcionais): quem cadastra vira o administrador. */
 export function CriarIgreja() {
   const [estado, enviar, pendente] = React.useActionState(criarIgreja, undefined)
   const [nome, setNome] = React.useState("")
+  const [telefone, setTelefone] = React.useState("")
+  const erroNome = estado?.campo ? undefined : estado?.error
+  const erroTelefone = estado?.campo ? estado.error : undefined
   const [logo, setLogo] = React.useState<{ arquivo: File; previa: string }>()
   const input = React.useRef<HTMLInputElement>(null)
 
@@ -64,8 +67,14 @@ export function CriarIgreja() {
     >
       <Field>
         <FieldLabel htmlFor="nova-igreja">Nome da igreja</FieldLabel>
-        <Input id="nova-igreja" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Igreja Batista Esperança" aria-invalid={estado?.error ? true : undefined} required />
-        <FieldError>{estado?.error}</FieldError>
+        <Input id="nova-igreja" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Igreja Batista Esperança" aria-invalid={erroNome ? true : undefined} required />
+        <FieldError>{erroNome}</FieldError>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="nova-igreja-tel">WhatsApp da igreja <span className="font-normal text-muted-foreground">(opcional)</span></FieldLabel>
+        <Input id="nova-igreja-tel" name="telefone" type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(62) 99999-9999" aria-invalid={erroTelefone ? true : undefined} />
+        <FieldError>{erroTelefone}</FieldError>
+        <FieldDescription>Para ajudarmos vocês a começar. Sai também nas carteirinhas; dá para mudar em Configurações.</FieldDescription>
       </Field>
       <div className="flex items-center gap-3">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">

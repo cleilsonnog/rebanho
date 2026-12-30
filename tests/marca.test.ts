@@ -111,6 +111,18 @@ describe("logo no cadastro da igreja", () => {
     expect(await marcaDoAparelho()).toEqual({ nome: c.nome, logoUrl: expect.stringContaining(`/logo/${c.id}?v=`) })
   })
 
+  it("o WhatsApp é opcional: guarda se vier, recusa se estiver errado", async () => {
+    const comTelefone = (nome: string, telefone: string) => {
+      const f = form(nome)
+      f.set("telefone", telefone)
+      return f
+    }
+    expect(await cadastrar(undefined, comTelefone("Marca zap ruim", "123"))).toEqual({ error: "Telefone inválido. Use DDD + número", campo: "telefone" })
+    expect(await db.church.count({ where: { nome: `${PREFIXO}Marca zap ruim` } })).toBe(0)
+    await expect(cadastrar(undefined, comTelefone("Marca zap", "(62) 99999-0000"))).rejects.toThrow(/^REDIRECT \/app$/)
+    expect(await db.church.findFirstOrThrow({ where: { nome: `${PREFIXO}Marca zap` } })).toMatchObject({ telefone: "(62) 99999-0000" })
+  })
+
   it("imagem inválida é recusada sem criar a igreja", async () => {
     const svg = new File(["<svg/>"], "x.svg", { type: "image/svg+xml" })
     expect(await cadastrar(undefined, form("Marca svg", svg))).toEqual({ error: "Use uma imagem PNG, JPG ou WebP" })

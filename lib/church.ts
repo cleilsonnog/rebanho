@@ -81,10 +81,11 @@ export async function igrejasParaEscolher(clerkUserId: string, emails: string[])
 }
 
 /** Cria a igreja com a sede e a conta como administradora. */
-export function criarIgrejaPara(conta: { clerkUserId: string; nome: string; email: string }, nomeIgreja: string) {
+export function criarIgrejaPara(conta: { clerkUserId: string; nome: string; email: string }, nomeIgreja: string, telefone = "") {
   return db.church.create({
     data: {
       nome: nomeIgreja,
+      telefone,
       congregations: { create: { nome: "Sede" } },
       users: { create: { clerkUserId: conta.clerkUserId, nome: conta.nome || conta.email, email: conta.email.toLowerCase(), papel: "admin" } },
     },

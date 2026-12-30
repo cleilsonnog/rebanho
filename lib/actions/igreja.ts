@@ -39,11 +39,14 @@ export async function escolherIgreja(churchId: string) {
 }
 
 /** Cadastra a igreja com a conta como administradora e já abre o painel. Para `useActionState`. */
-export async function criarIgreja(_: { error?: string } | undefined, form: FormData) {
+export async function criarIgreja(_: { error?: string; campo?: "telefone" } | undefined, form: FormData) {
   const conta = await contaLogada()
   if (!conta) redirect("/entrar")
-  const nome = newChurchSchema.safeParse({ nome: form.get("nome") })
-  if (!nome.success) return { error: nome.error.issues[0].message }
+  const dados = newChurchSchema.safeParse({ nome: form.get("nome"), telefone: form.get("telefone") ?? "" })
+  if (!dados.success) {
+    const { path, message } = dados.error.issues[0]
+    return { error: message, ...(path[0] === "telefone" && { campo: "telefone" as const }) }
+  }
   // A logo é opcional; o navegador manda um arquivo vazio quando nada foi escolhido.
   const enviada = form.get("logo")
   const logo = enviada instanceof File && enviada.size > 0 ? logoSchema.safeParse(enviada) : undefined
@@ -52,7 +55,7 @@ export async function criarIgreja(_: { error?: string } | undefined, form: FormD
   let churchId
   try {
     await limitar("igreja", conta.userId)
-    churchId = (await criarIgrejaPara({ clerkUserId: conta.userId, nome: conta.nome, email: conta.emails[0] }, nome.data.nome)).id
+    churchId = (await criarIgrejaPara({ clerkUserId: conta.userId, nome: conta.nome, email: conta.emails[0] }, dados.data.nome, dados.data.telefone)).id
   } catch (e) {
     if (e instanceof ActionError) return { error: e.message }
     console.error("[criarIgreja]", e)
@@ -61,7 +64,7 @@ export async function criarIgreja(_: { error?: string } | undefined, form: FormD
   // A igreja já existe: se a logo falhar, o cadastro segue e ela pode ser enviada em Configurações.
   if (logo) await gravarLogo(churchId, logo.data).catch((e) => console.error("[criarIgreja] logo", e))
   // Só o nome da igreja; o resto fica no painel do dono.
-  await avisarDono(`🐑 Nova igreja no Cada Ovelha: ${nome.data.nome}\nVeja em https://cadaovelha.com.br/admin`)
+  await avisarDono(`🐑 Nova igreja no Cada Ovelha: ${dados.data.nome}\nVeja em https://cadaovelha.com.br/admin`)
   await abrir(churchId)
   redirect("/app")
 }
