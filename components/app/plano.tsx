@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Check, Copy, HeartHandshake, MessageCircle, TriangleAlert } from "lucide-react"
+import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { whatsappLink } from "@/lib/format"
+import { codigoPix } from "@/lib/pix"
 import { DIAS_TOLERANCIA, PLANOS, preco, tamanho } from "@/lib/planos"
 import { useApp, usePlano } from "@/lib/store"
 
@@ -153,14 +155,22 @@ export function ApoioCard({ className }: { className?: string }) {
           para ele continuar no ar.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-2 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="rounded-lg bg-muted px-3 py-2 text-xs break-all select-all">{chave}</code>
-          <Button size="sm" variant="outline" onClick={copiar}><Copy /> Copiar chave Pix</Button>
+      <CardContent className="flex flex-col items-center gap-4 text-sm sm:flex-row">
+        {/* Fundo branco também no tema escuro: a câmera precisa do contraste. */}
+        <div className="shrink-0 rounded-xl border bg-white p-3">
+          <QRCodeSVG value={codigoPix(chave)} size={160} level="M" title="QR Code do Pix de apoio" />
         </div>
-        <p className="text-xs text-muted-foreground">
-          O valor vai para quem desenvolve o Cada Ovelha, não para a igreja, e não muda o plano nem libera funções.
-        </p>
+        <div className="min-w-0 space-y-3">
+          <p>Abra o aplicativo do seu banco, escolha pagar com Pix e aponte a câmera para o código. O valor é você quem escolhe.</p>
+          <p className="text-muted-foreground">Está no celular? Copie a chave e cole no aplicativo do banco:</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="rounded-lg bg-muted px-3 py-2 text-xs break-all select-all">{chave}</code>
+            <Button size="sm" variant="outline" onClick={copiar}><Copy /> Copiar chave Pix</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            O valor vai para quem desenvolve o Cada Ovelha, não para a igreja, e não muda o plano nem libera funções.
+          </p>
+        </div>
       </CardContent>
     </Card>
   )
