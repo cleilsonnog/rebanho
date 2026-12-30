@@ -14,27 +14,50 @@ import { useApp, usePlano } from "@/lib/store"
 
 const data = (d: Date | string) => new Date(d).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
 
-/** Aviso no alto do painel para quem cadastra membros, só quando a igreja passou do limite do plano. */
-export function AvisoLimite() {
+/** Por quanto tempo a igreja ainda vê que o plano venceu (depois, só se passar do limite). */
+const DIAS_AVISO_VENCIDO = 30
+
+/**
+ * Aviso no alto do painel: plano pago vencendo ou vencido (só para o admin) e igreja acima do limite
+ * (para quem cadastra membros).
+ */
+export function AvisoPlano() {
   const s = usePlano()
   const admin = useApp((st) => st.me.papel === "admin")
-  if (!s?.excedeu) return null
+  const ate = useApp((st) => st.plano?.ate)
+  if (!s) return null
+  const { renovar } = s
+  const avisarPrazo = admin && renovar && ate && renovar.dias > -DIAS_AVISO_VENCIDO
+  if (!s.excedeu && !avisarPrazo) return null
+
+  const limite = s.plano.limite?.toLocaleString("pt-BR")
+  const ativos = s.ativos.toLocaleString("pt-BR")
+  let titulo: string
+  if (renovar?.vencido && ate) titulo = `O plano ${renovar.plano.nome} venceu em ${data(ate)} e a igreja voltou para o ${s.plano.nome}.`
+  else if (s.excedeu) titulo = `A igreja cresceu: são ${ativos} membros ativos, e o plano ${s.plano.nome} vai até ${limite}.`
+  else titulo = `O plano ${renovar!.plano.nome} vence ${renovar!.dias === 1 ? "em 1 dia" : `em ${renovar!.dias} dias`} (${data(ate!)}).`
+
+  let texto: string
+  if (s.excedeu)
+    texto =
+      (renovar?.vencido ? `São ${ativos} membros ativos, e o ${s.plano.nome} vai até ${limite}. ` : "") +
+      "Nada foi perdido nem bloqueado. " +
+      (s.prazoVencido
+        ? "Para cadastrar novos membros ativos, é preciso escolher um plano maior."
+        : `Dá para continuar cadastrando ${s.prazo ? `até ${data(s.prazo)}` : `por ${DIAS_TOLERANCIA} dias`}; depois, só com um plano maior.`)
+  else if (renovar?.vencido) texto = "Nenhum dado foi perdido. Renove quando quiser."
+  else texto = "Renove antes para continuar com o mesmo limite de membros. O tempo que falta não se perde."
+
   return (
     <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-highlight/40 bg-highlight/10 p-4 text-sm">
       <div className="flex gap-3">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
         <p>
-          <span className="font-medium">
-            A igreja cresceu: são {s.ativos.toLocaleString("pt-BR")} membros ativos, e o plano {s.plano.nome} vai até {s.plano.limite?.toLocaleString("pt-BR")}.
-          </span>{" "}
-          Nada foi perdido nem bloqueado.{" "}
-          {s.prazoVencido
-            ? "Para cadastrar novos membros ativos, é preciso escolher um plano maior."
-            : `Dá para continuar cadastrando ${s.prazo ? `até ${data(s.prazo)}` : `por ${DIAS_TOLERANCIA} dias`}; depois, só com um plano maior.`}
+          <span className="font-medium">{titulo}</span> {texto}
           {!admin && " Fale com o administrador da igreja."}
         </p>
       </div>
-      {admin && <Button size="sm" variant="outline" asChild><Link href="/app/configuracoes?aba=plano">Ver planos</Link></Button>}
+      {admin && <Button size="sm" variant="outline" asChild><Link href="/app/configuracoes?aba=plano">{avisarPrazo ? "Renovar" : "Ver planos"}</Link></Button>}
     </div>
   )
 }
@@ -88,11 +111,11 @@ export function PlanoTab() {
               <CardFooter>
                 <Button className="w-full" variant="outline" asChild>
                   <a
-                    href={whatsappLink(contato, `Olá! Sou da ${igreja} e quero ${p.id === plano.id ? "renovar" : "contratar"} o plano ${p.nome} do Cada Ovelha.`)}
+                    href={whatsappLink(contato, `Olá! Sou da ${igreja} e quero ${p.id === contratado ? "renovar" : "contratar"} o plano ${p.nome} do Cada Ovelha.`)}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <MessageCircle /> {p.id === plano.id ? "Renovar" : "Quero este plano"}
+                    <MessageCircle /> {p.id === contratado ? "Renovar" : "Quero este plano"}
                   </a>
                 </Button>
               </CardFooter>

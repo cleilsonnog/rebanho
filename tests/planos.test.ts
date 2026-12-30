@@ -59,7 +59,21 @@ describe("regra", () => {
   it("pago vencido vale como Semente; sem prazo continua valendo", () => {
     expect(situacaoPlano({ plano: "broto", ate: ha(1).toISOString(), ativos: 150 })).toMatchObject({ plano: { id: "semente" }, excedeu: true })
     expect(situacaoPlano({ plano: "broto", ativos: 150 })).toMatchObject({ plano: { id: "broto" }, excedeu: false })
+    expect(situacaoPlano({ plano: "semente", ativos: 10 }).renovar).toBeNull()
+    expect(situacaoPlano({ plano: "broto", ativos: 10 }).renovar).toBeNull()
     expect(situacaoPlano({ plano: "floresta", ativos: 50_000, limiteDesde: ha(90).toISOString() }).cabem(1000)).toBe(true)
+  })
+})
+
+describe("aviso de vencimento", () => {
+  const em = (dias: number) => situacaoPlano({ plano: "broto", ate: new Date(Date.UTC(2027, 0, 10) + dias * DIA).toISOString(), ativos: 10 }, new Date(Date.UTC(2027, 0, 10))).renovar
+
+  it("começa 7 dias antes e continua depois de vencer", () => {
+    expect(em(8)).toBeNull()
+    expect(em(7)).toMatchObject({ dias: 7, vencido: false, plano: { id: "broto" } })
+    expect(em(0.5)).toMatchObject({ dias: 1, vencido: false })
+    expect(em(0)).toMatchObject({ vencido: true })
+    expect(em(-40)).toMatchObject({ dias: -40, vencido: true, plano: { id: "broto" } })
   })
 })
 

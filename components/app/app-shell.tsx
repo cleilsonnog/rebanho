@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 
 import { AppSidebar } from "@/components/app/app-sidebar"
-import { AvisoLimite } from "@/components/app/plano"
+import { AvisoPlano } from "@/components/app/plano"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -39,7 +39,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
-        <div className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 lg:p-8"><AvisoLimite />{children}</div>
+        <div className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 lg:p-8"><AvisoPlano />{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

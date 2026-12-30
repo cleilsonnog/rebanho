@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { Building2, Copy, ShieldCheck, Users } from "lucide-react"
+import { Building2, CalendarClock, Copy, ShieldCheck, Users } from "lucide-react"
 
 import { Logo } from "@/components/brand"
 import { AcoesIgreja } from "@/components/admin/acoes-igreja"
@@ -20,7 +20,12 @@ export const metadata: Metadata = { title: "Plataforma", robots: { index: false 
 export default async function PlataformaPage() {
   const dono = await donoDaPlataforma()
   if (!dono) notFound()
-  const [igrejas, acoes] = await Promise.all([listarIgrejas(), ultimasAcoes()])
+  const [lista, acoes] = await Promise.all([listarIgrejas(), ultimasAcoes()])
+  // Quem precisa renovar vem primeiro, a mais urgente no alto; as demais seguem da mais nova para a mais antiga.
+  const igrejas = lista
+    .map((i) => ({ ...i, s: situacaoPlano({ plano: i.plano, ate: i.planoAte, ativos: i.ativos }) }))
+    .sort((a, b) => (a.s.renovar?.dias ?? 1e6) - (b.s.renovar?.dias ?? 1e6))
+  const renovar = igrejas.filter((i) => i.s.renovar).length
   const repetidas = igrejas.filter((i) => i.nomeRepetido).length
 
   return (
@@ -36,9 +41,10 @@ export default async function PlataformaPage() {
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Igrejas" value={igrejas.length} icon={Building2} />
         <StatCard label="Membros cadastrados" value={igrejas.reduce((a, i) => a + i.membros, 0)} icon={Users} tone="success" />
+        <StatCard label="Planos para renovar" value={renovar} hint="Vencem em até 7 dias ou já venceram" icon={CalendarClock} tone="highlight" />
         <StatCard label="Nomes repetidos (possível clone)" value={repetidas} icon={Copy} tone="highlight" />
       </div>
 
@@ -57,7 +63,7 @@ export default async function PlataformaPage() {
           </TableHeader>
           <TableBody>
             {igrejas.map((i) => {
-              const s = situacaoPlano({ plano: i.plano, ate: i.planoAte, ativos: i.ativos })
+              const { s } = i
               return (
               <TableRow key={i.id} className={i.bloqueada ? "bg-destructive/5" : undefined}>
                 <TableCell className="pl-4">
@@ -76,7 +82,14 @@ export default async function PlataformaPage() {
                 </TableCell>
                 <TableCell className="hidden text-sm sm:table-cell">{i.membros} <span className="text-muted-foreground">· equipe {i.equipe}</span></TableCell>
                 <TableCell className="text-sm">
-                  {s.plano.nome}
+                  <p className="flex flex-wrap items-center gap-1.5">
+                    {s.plano.nome}
+                    {s.renovar && (
+                      <Badge variant={s.renovar.vencido ? "destructive" : "outline"} className={s.renovar.vencido ? undefined : "border-amber-500 text-amber-700 dark:text-amber-400"}>
+                        {s.renovar.vencido ? `${s.renovar.plano.nome} venceu` : `vence em ${s.renovar.dias} dia${s.renovar.dias === 1 ? "" : "s"}`}
+                      </Badge>
+                    )}
+                  </p>
                   <p className={s.excedeu ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
                     {i.ativos}{s.plano.limite ? ` de ${s.plano.limite}` : ""} ativos
                     {i.planoAte && ` · ${s.plano.id === i.plano ? "até" : "venceu em"} ${new Date(i.planoAte).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
