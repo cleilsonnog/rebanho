@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify } from "@/hooks/use-form-action"
 import { PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, age, formatBRL, formatDate, whatsappLink } from "@/lib/format"
 import { canRead, canWrite, memberScope } from "@/lib/permissions"
+import { linkDaIgreja } from "@/lib/links"
 import { useApp, useMember } from "@/lib/store"
 import type { Member } from "@/lib/types"
 
@@ -89,10 +90,9 @@ function FamiliaCard({ m, podeEditar, comEndereco }: { m: Member; podeEditar: bo
 /** Acesso ao portal do membro (/membro): a secretaria libera ou corta e manda o link para a pessoa. */
 function PortalCard({ m }: { m: Member }) {
   const setPortalAccess = useApp((s) => s.setPortalAccess)
-  const church = useApp((s) => s.church.nome)
-  const id = useApp((s) => s.church.id)
-  const link = `${typeof window === "undefined" ? "" : window.location.origin}/i/${id}?para=membro`
-  const convite = `Olá, ${m.nome.split(" ")[0]}! A ${church} liberou o seu acesso ao portal do membro: carteirinha, célula, escolas e agenda. Entre em ${link} com o e-mail ${m.email}.`
+  const church = useApp((s) => s.church)
+  const link = linkDaIgreja(church, "membro")
+  const convite = `Olá, ${m.nome.split(" ")[0]}! A ${church.nome} liberou o seu acesso ao portal do membro: carteirinha, célula, escolas e agenda. Entre em ${link} com o e-mail ${m.email}.`
 
   async function mudar(portal: boolean) {
     if (!portal && !confirm(`Cortar o acesso de ${m.nome} ao portal do membro?`)) return

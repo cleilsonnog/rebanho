@@ -65,6 +65,26 @@ describe("link de entrada da igreja (/i/[id])", () => {
     expect(await marcaDoAparelho()).toBeNull()
   })
 
+  it("a miniatura do WhatsApp leva o nome e a logo da igreja; pessoas continuam indo para o login", async () => {
+    const c = await criarIgreja('Marca "zap" <b>')
+    await db.church.update({ where: { id: c.id }, data: { logoUrl: `/logo/${c.id}?v=123` } })
+    const pedir = (agente: string) =>
+      entrada(
+        new Request(`http://localhost/i/${c.id}?para=membro`, {
+          headers: { "user-agent": agente, host: "igreja.teste", "x-forwarded-proto": "https" },
+        }),
+        { params: Promise.resolve({ id: c.id }) }
+      )
+    const html = await (await pedir("WhatsApp/2.24.1 A")).text()
+    expect(html).toContain("&#34;zap&#34; &#60;b&#62;")
+    expect(html).not.toContain("<b>")
+    expect(html).toContain(`content="https://igreja.teste/membro/icone/512?igreja=${c.id}&amp;v=123"`)
+    await expect(pedir("Mozilla/5.0 (Linux; Android 14) Chrome/143.0 Mobile")).rejects.toThrow(/^REDIRECT \/membro$/)
+    // Igreja bloqueada: nem para a miniatura.
+    await db.church.update({ where: { id: c.id }, data: { bloqueada: true } })
+    await expect(pedir("WhatsApp/2.24.1 A")).rejects.toThrow(/^REDIRECT/)
+  })
+
   it("igreja bloqueada não aparece", async () => {
     const b = await criarIgreja("Marca bloqueada")
     await db.church.update({ where: { id: b.id }, data: { bloqueada: true } })

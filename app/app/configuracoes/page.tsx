@@ -28,13 +28,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify, useFormAction } from "@/hooks/use-form-action"
 import { reduzirLogo } from "@/lib/imagem"
 import { ROLE_LABEL, ROLE_PERMISSIONS } from "@/lib/format"
+import { linkDaIgreja } from "@/lib/links"
 import { useApp, useAppStore } from "@/lib/store"
 import type { AppUser, Church, UserRole } from "@/lib/types"
 import { churchSchema, inviteSchema } from "@/lib/validations"
 
 function LogoCard() {
   const temLogo = useApp((s) => Boolean(s.church.logoUrl))
-  const id = useApp((s) => s.church.id)
+  const igreja = useApp((s) => s.church)
   const updateLogo = useApp((s) => s.updateLogo)
   const removeLogo = useApp((s) => s.removeLogo)
   const [enviando, setEnviando] = React.useState(false)
@@ -90,7 +91,7 @@ function LogoCard() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => navigator.clipboard.writeText(`${window.location.origin}/i/${id}?para=${para}`).then(() => toast.success("Link copiado"))}
+              onClick={() => navigator.clipboard.writeText(linkDaIgreja(igreja, para)).then(() => toast.success("Link copiado"))}
             >
               <Copy /> {texto}
             </Button>

@@ -6,16 +6,16 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ROLE_LABEL, whatsappLink } from "@/lib/format"
+import { linkDaIgreja } from "@/lib/links"
 import { useApp } from "@/lib/store"
-import type { AppUser } from "@/lib/types"
+import type { AppUser, Church } from "@/lib/types"
 
 /**
  * Convite da equipe pronto para mandar: a pessoa entra no Cada Ovelha com o e-mail do convite e o acesso é ligado
  * sozinho. Depois do login ela cai na escolha de igreja, onde aparece a igreja nova (se já for de outra).
  */
-export function textoDoConvite(u: AppUser, igreja: { id: string; nome: string }) {
-  const origin = typeof window === "undefined" ? "" : window.location.origin
-  const link = `${origin}/i/${igreja.id}?para=convite`
+export function textoDoConvite(u: AppUser, igreja: Pick<Church, "id" | "nome" | "logoUrl">) {
+  const link = linkDaIgreja(igreja, "convite")
   return `Olá, ${u.nome.split(" ")[0]}! Você foi convidado(a) para a equipe da ${igreja.nome} no Cada Ovelha, como ${ROLE_LABEL[u.papel]}. Entre em ${link} com o e-mail ${u.email} (pode ser com a conta Google, se for esse e-mail).`
 }
 
