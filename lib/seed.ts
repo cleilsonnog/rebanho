@@ -70,8 +70,11 @@ export const TIPOS_CERTIFICADO = ["Batismo", "Apresentação de criança", "Conc
 
 const TODAY = new Date("2026-10-24T12:00:00")
 
-function genMembers(n: number): Member[] {
-  const members: Member[] = []
+/** No exemplo, todo mundo tem estes dados. */
+type MembroExemplo = Member & Required<Pick<Member, "sexo" | "nascimento" | "estadoCivil" | "membroDesde">>
+
+function genMembers(n: number): MembroExemplo[] {
+  const members: MembroExemplo[] = []
   for (let i = 0; i < n; i++) {
     const sexo = rand() < 0.53 ? "F" : "M"
     const nome = `${sexo === "F" ? pick(nomesF) : pick(nomesM)} ${pick(sobrenomes)} ${pick(sobrenomes)}`
@@ -227,7 +230,7 @@ function genEvents(): ChurchEvent[] {
     { id: `e${id++}`, titulo: "Ensaio do louvor", data: "2026-10-30", hora: "19:30", local: "Sede", tipo: "ensaio" },
     { id: `e${id++}`, titulo: "Congresso de Jovens", data: "2026-11-14", hora: "18:00", local: "Ginásio Municipal", tipo: "evento", descricao: "Tema: Raízes. Inscrições com a liderança de jovens." },
     { id: `e${id++}`, titulo: "Batismo nas águas", data: "2026-11-22", hora: "10:00", local: "Chácara Betel", tipo: "evento" },
-    { id: `e${id++}`, titulo: "Cantata de Natal", data: "2026-12-20", hora: "19:00", local: "Sede", tipo: "evento" },
+    { id: `e${id++}`, titulo: "Cantata do coral", data: "2026-12-20", hora: "19:00", local: "Sede", tipo: "evento" },
     { id: `e${id++}`, titulo: "Curso de Batismo — aula 3", data: "2026-10-27", hora: "20:00", local: "Sala 1", tipo: "curso" }
   )
   return ev.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))

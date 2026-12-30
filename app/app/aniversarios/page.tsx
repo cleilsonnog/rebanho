@@ -11,14 +11,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { MONTHS_LONG, TODAY, daysUntilBirthday, parseISO, whatsappLink } from "@/lib/format"
+import { MONTHS_LONG, aniversariantesDaSemana, dataDeHoje, daysUntilBirthday, parseISO, whatsappLink } from "@/lib/format"
 import { useApp } from "@/lib/store"
 import type { Member } from "@/lib/types"
 
 function Row({ m, dias, data, tipo, mensagem }: { m: Member; dias: number; data: string; tipo: "nascimento" | "batismo"; mensagem: string }) {
   const d = parseISO(data)
   // Anos completados na próxima ocorrência da data.
-  const anos = new Date(TODAY.getTime() + dias * 86_400_000).getFullYear() - d.getFullYear()
+  const anos = new Date(dataDeHoje().getTime() + dias * 86_400_000).getFullYear() - d.getFullYear()
   return (
     <div className="flex items-center gap-3 rounded-xl border p-3">
       <div className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -48,19 +48,17 @@ export default function AniversariosPage() {
   const members = useApp((s) => s.members)
   const church = useApp((s) => s.church)
   const whatsapp = useApp((s) => s.whatsapp)
-  const [mes, setMes] = React.useState(String(TODAY.getMonth()))
+  const [mes, setMes] = React.useState(String(dataDeHoje().getMonth()))
 
   const ativos = members.filter((m) => m.status !== "transferido")
   const msg = (m: Member) =>
     whatsapp.mensagemAniversario.replace("{nome}", m.nome.split(" ")[0]).replace("{igreja}", church.nome)
 
-  const semana = ativos
-    .map((m) => ({ m, dias: daysUntilBirthday(m.nascimento) }))
-    .filter((x) => x.dias <= 7)
-    .sort((a, b) => a.dias - b.dias)
+  const semana = aniversariantesDaSemana(members)
   const doMes = ativos
-    .filter((m) => parseISO(m.nascimento).getMonth() === Number(mes))
+    .flatMap((m) => (m.nascimento && parseISO(m.nascimento).getMonth() === Number(mes) ? [{ m, nascimento: m.nascimento }] : []))
     .sort((a, b) => parseISO(a.nascimento).getDate() - parseISO(b.nascimento).getDate())
+  const semData = ativos.filter((m) => !m.nascimento).length
   const batismos = ativos
     .filter((m) => m.dataBatismo && parseISO(m.dataBatismo).getMonth() === Number(mes))
     .sort((a, b) => parseISO(a.dataBatismo!).getDate() - parseISO(b.dataBatismo!).getDate())
@@ -74,6 +72,12 @@ export default function AniversariosPage() {
         <StatCard label="Próximos 7 dias" value={semana.length} icon={Cake} tone="highlight" />
         <StatCard label={`Batismos em ${MONTHS_LONG[Number(mes)].toLowerCase()}`} value={batismos.length} icon={Droplets} tone="success" />
       </div>
+
+      {semData > 0 && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          {semData === 1 ? "1 pessoa está" : `${semData} pessoas estão`} sem data de nascimento no cadastro e não {semData === 1 ? "aparece" : "aparecem"} aqui.
+        </p>
+      )}
 
       <Tabs defaultValue="semana" className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -92,7 +96,7 @@ export default function AniversariosPage() {
             <CardHeader><CardTitle>Próximos 7 dias</CardTitle></CardHeader>
             <CardContent className="grid gap-2 lg:grid-cols-2">
               {semana.length === 0 && <p className="text-sm text-muted-foreground">Nenhum aniversário nesta semana.</p>}
-              {semana.map(({ m, dias }) => <Row key={m.id} m={m} dias={dias} data={m.nascimento} tipo="nascimento" mensagem={msg(m)} />)}
+              {semana.map(({ m, nascimento, dias }) => <Row key={m.id} m={m} dias={dias} data={nascimento} tipo="nascimento" mensagem={msg(m)} />)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -100,7 +104,7 @@ export default function AniversariosPage() {
           <Card>
             <CardHeader><CardTitle>Aniversariantes de {MONTHS_LONG[Number(mes)]} ({doMes.length})</CardTitle></CardHeader>
             <CardContent className="grid gap-2 lg:grid-cols-2">
-              {doMes.map((m) => <Row key={m.id} m={m} dias={daysUntilBirthday(m.nascimento)} data={m.nascimento} tipo="nascimento" mensagem={msg(m)} />)}
+              {doMes.map(({ m, nascimento }) => <Row key={m.id} m={m} dias={daysUntilBirthday(nascimento)} data={nascimento} tipo="nascimento" mensagem={msg(m)} />)}
             </CardContent>
           </Card>
         </TabsContent>

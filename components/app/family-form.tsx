@@ -12,7 +12,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useFormAction } from "@/hooks/use-form-action"
-import { PARENTESCO_LABEL, age } from "@/lib/format"
+import { PARENTESCO_LABEL, age, idade } from "@/lib/format"
 import { useApp } from "@/lib/store"
 import type { Member, Parentesco } from "@/lib/types"
 import { familySchema } from "@/lib/validations"
@@ -27,7 +27,7 @@ export const nomeDaFamilia = (nome: string) => `Família ${nome.trim().split(/\s
 /** Parentesco sugerido para quem entra: o primeiro é o responsável; menor de idade, filho; casado, cônjuge. */
 function sugerir(m: Member, primeiro: boolean): Parentesco {
   if (primeiro) return "responsavel"
-  if (age(m.nascimento) < 18) return "filho"
+  if (m.nascimento && age(m.nascimento) < 18) return "filho"
   return m.estadoCivil === "casado" ? "conjuge" : "outro"
 }
 
@@ -122,7 +122,7 @@ export function FamilyFormDialog({
                       <MemberAvatar nome={m.nome} className="size-8 text-xs" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{m.nome}</p>
-                        <p className="text-xs text-muted-foreground">{age(m.nascimento)} anos</p>
+                        <p className="text-xs text-muted-foreground">{idade(m)}</p>
                       </div>
                       <Select value={p.parentesco} onValueChange={(v) => setParentesco(p.id, v as Parentesco)}>
                         <SelectTrigger className="w-36" aria-label={`Parentesco de ${m.nome}`}><SelectValue /></SelectTrigger>

@@ -15,11 +15,12 @@ export interface Endereco {
 export interface Member {
   id: string
   nome: string
-  sexo: Sexo
-  nascimento: string // ISO date
+  /** Vazio (aqui, em nascimento, estado civil e membro desde) = não informado. */
+  sexo?: Sexo
+  nascimento?: string // ISO date
   telefone: string
   email: string
-  estadoCivil: "solteiro" | "casado" | "divorciado" | "viuvo"
+  estadoCivil?: "solteiro" | "casado" | "divorciado" | "viuvo"
   endereco: Endereco
   lat: number
   lng: number
@@ -29,7 +30,7 @@ export interface Member {
   status: MemberStatus
   batizado: boolean
   dataBatismo?: string
-  membroDesde: string
+  membroDesde?: string
   observacoes?: string
   familiaId?: string
   parentesco?: Parentesco

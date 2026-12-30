@@ -14,13 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify } from "@/hooks/use-form-action"
-import { PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, age, formatBRL, formatDate, whatsappLink } from "@/lib/format"
+import { ESTADO_CIVIL_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, formatBRL, formatDate, idade, whatsappLink } from "@/lib/format"
 import { canRead, canWrite, memberScope } from "@/lib/permissions"
 import { linkDaIgreja } from "@/lib/links"
 import { useApp, useMember } from "@/lib/store"
 import type { Member } from "@/lib/types"
-
-const ESTADO_CIVIL = { solteiro: "Solteiro(a)", casado: "Casado(a)", divorciado: "Divorciado(a)", viuvo: "Viúvo(a)" }
 
 /** Família da pessoa: quem faz parte, com o parentesco. Quem cuida dos membros monta, edita e copia o endereço. */
 function FamiliaCard({ m, podeEditar, comEndereco }: { m: Member; podeEditar: boolean; comEndereco: boolean }) {
@@ -31,7 +29,7 @@ function FamiliaCard({ m, podeEditar, comEndereco }: { m: Member; podeEditar: bo
   const [form, setForm] = React.useState(false)
   const parentes = familia ? members.filter((x) => x.familiaId === familia.id) : []
   const ordem = Object.keys(PARENTESCO_LABEL)
-  parentes.sort((a, b) => ordem.indexOf(a.parentesco ?? "outro") - ordem.indexOf(b.parentesco ?? "outro") || a.nascimento.localeCompare(b.nascimento))
+  parentes.sort((a, b) => ordem.indexOf(a.parentesco ?? "outro") - ordem.indexOf(b.parentesco ?? "outro") || (a.nascimento ?? "9").localeCompare(b.nascimento ?? "9"))
 
   if (!familia && !podeEditar) return null
 
@@ -76,7 +74,7 @@ function FamiliaCard({ m, podeEditar, comEndereco }: { m: Member; podeEditar: bo
               >
                 <MemberAvatar nome={p.nome} className="size-7 text-[10px]" />
                 <span className="font-medium">{p.nome}</span>
-                <span className="text-muted-foreground">{PARENTESCO_LABEL[p.parentesco ?? "outro"]} · {age(p.nascimento)} anos</span>
+                <span className="text-muted-foreground">{[PARENTESCO_LABEL[p.parentesco ?? "outro"], idade(p)].filter(Boolean).join(" · ")}</span>
               </Link>
             ))}
           </div>
@@ -195,7 +193,7 @@ export default function MembroPage() {
               <StatusBadge status={m.status} />
             </div>
             <p className="mt-1 text-muted-foreground">
-              {m.cargo} · {m.congregacao} · {age(m.nascimento)} anos
+              {[m.cargo, m.congregacao, idade(m)].filter(Boolean).join(" · ")}
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {m.ministerios.map((x) => <Badge key={x} variant="secondary">{x}</Badge>)}
@@ -227,10 +225,10 @@ export default function MembroPage() {
             <CardHeader><CardTitle>Informações</CardTitle></CardHeader>
             <CardContent className="grid gap-5 sm:grid-cols-3">
               <Info label="Nascimento">{formatDate(m.nascimento)}</Info>
-              <Info label="Sexo">{m.sexo === "F" ? "Feminino" : "Masculino"}</Info>
-              <Info label="Estado civil">{ESTADO_CIVIL[m.estadoCivil]}</Info>
+              <Info label="Sexo">{m.sexo && (m.sexo === "F" ? "Feminino" : "Masculino")}</Info>
+              <Info label="Estado civil">{m.estadoCivil && ESTADO_CIVIL_LABEL[m.estadoCivil]}</Info>
               <Info label="Membro desde">{formatDate(m.membroDesde)}</Info>
-              <Info label="Batismo">{m.batizado ? formatDate(m.dataBatismo) : "Não batizado(a)"}</Info>
+              <Info label="Batismo">{m.batizado ? (m.dataBatismo ? formatDate(m.dataBatismo) : "Batizado(a), sem a data") : "Não batizado(a)"}</Info>
               <Info label="Congregação">{m.congregacao}</Info>
               <Info label="Célula">
                 {celula && <Link href={`/app/celulas/${celula.id}`} className="hover:underline">{celula.nome}</Link>}

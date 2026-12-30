@@ -34,7 +34,7 @@ const ORDEM_PARENTESCO = Object.keys(PARENTESCO_LABEL)
 function toCSV(members: Member[], familia: (m: Member) => string) {
   const header = ["Nome", "Sexo", "Nascimento", "Telefone", "E-mail", "Bairro", "Cidade", "Congregação", "Cargo", "Situação", "Batizado", "Família", "Parentesco"]
   const rows = members.map((m) => [
-    m.nome, m.sexo, m.nascimento, m.telefone, m.email, m.endereco.bairro, m.endereco.cidade,
+    m.nome, m.sexo ?? "", m.nascimento ?? "", m.telefone, m.email, m.endereco.bairro, m.endereco.cidade,
     m.congregacao, m.cargo, STATUS_LABEL[m.status], m.batizado ? "Sim" : "Não",
     familia(m), m.parentesco ? PARENTESCO_LABEL[m.parentesco] : "",
   ])
@@ -51,6 +51,8 @@ export default function MembrosPage() {
   }, [families])
   const congregacoes = useApp((s) => s.church.congregacoes)
   const removeMember = useApp((s) => s.removeMember)
+  // Os cargos do sistema e os que vieram na lista importada.
+  const cargos = React.useMemo(() => [...new Set<string>([...CARGOS, ...members.map((m) => m.cargo)])], [members])
   const enablePortalForAll = useApp((s) => s.enablePortalForAll)
   const pode = useApp((s) => canWrite(s.me.papel, "membros"))
 
@@ -86,7 +88,7 @@ export default function MembrosPage() {
         familia !== "todas" && familia !== "sem"
           ? nomeFamilia(a).localeCompare(nomeFamilia(b), "pt-BR") ||
             ORDEM_PARENTESCO.indexOf(a.parentesco ?? "outro") - ORDEM_PARENTESCO.indexOf(b.parentesco ?? "outro") ||
-            a.nascimento.localeCompare(b.nascimento)
+            (a.nascimento ?? "9").localeCompare(b.nascimento ?? "9")
           : a.nome.localeCompare(b.nome, "pt-BR")
       )
   }, [members, q, status, cong, cargo, familia, nomeFamilia])
@@ -150,7 +152,7 @@ export default function MembrosPage() {
               <SelectTrigger className="w-full lg:w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos cargos</SelectItem>
-                {CARGOS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                {cargos.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={familia} onValueChange={resetting(setFamilia)}>
@@ -192,7 +194,7 @@ export default function MembrosPage() {
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{m.congregacao}</TableCell>
                 <TableCell className="hidden lg:table-cell">{m.cargo}</TableCell>
-                <TableCell className="hidden sm:table-cell">{age(m.nascimento)}</TableCell>
+                <TableCell className="hidden sm:table-cell">{m.nascimento ? age(m.nascimento) : "—"}</TableCell>
                 <TableCell><StatusBadge status={m.status} /></TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>

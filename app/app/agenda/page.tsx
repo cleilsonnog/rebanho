@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { MONTHS_LONG, TODAY, formatDateLong } from "@/lib/format"
+import { MONTHS_LONG, dataDeHoje, formatDateLong } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { ChurchEvent } from "@/lib/types"
@@ -108,8 +108,8 @@ export default function AgendaPage() {
   const events = useApp((s) => s.events)
   const removeEvent = useApp((s) => s.removeEvent)
   const pode = useApp((s) => canWrite(s.me.papel, "agenda"))
-  const [cursor, setCursor] = React.useState(new Date(TODAY.getFullYear(), TODAY.getMonth(), 1))
-  const [selected, setSelected] = React.useState(iso(TODAY))
+  const [cursor, setCursor] = React.useState(new Date(dataDeHoje().getFullYear(), dataDeHoje().getMonth(), 1))
+  const [selected, setSelected] = React.useState(iso(dataDeHoje()))
   const [open, setOpen] = React.useState(false)
 
   const porDia = React.useMemo(() => {
@@ -136,7 +136,7 @@ export default function AgendaPage() {
             <CardTitle>{MONTHS_LONG[cursor.getMonth()]} {cursor.getFullYear()}</CardTitle>
             <div className="flex gap-1">
               <Button variant="outline" size="icon-sm" onClick={() => move(-1)} aria-label="Mês anterior"><ChevronLeft /></Button>
-              <Button variant="outline" size="sm" onClick={() => { setCursor(new Date(TODAY.getFullYear(), TODAY.getMonth(), 1)); setSelected(iso(TODAY)) }}>Hoje</Button>
+              <Button variant="outline" size="sm" onClick={() => { setCursor(new Date(dataDeHoje().getFullYear(), dataDeHoje().getMonth(), 1)); setSelected(iso(dataDeHoje())) }}>Hoje</Button>
               <Button variant="outline" size="icon-sm" onClick={() => move(1)} aria-label="Próximo mês"><ChevronRight /></Button>
             </div>
           </CardHeader>
@@ -159,7 +159,7 @@ export default function AgendaPage() {
                       key === selected && "bg-primary/8 ring-2 ring-primary ring-inset"
                     )}
                   >
-                    <span className={cn("flex size-6 items-center justify-center rounded-full", key === iso(TODAY) && "bg-primary font-semibold text-primary-foreground")}>
+                    <span className={cn("flex size-6 items-center justify-center rounded-full", key === iso(dataDeHoje()) && "bg-primary font-semibold text-primary-foreground")}>
                       {d.getDate()}
                     </span>
                     <div className="hidden space-y-0.5 sm:block">

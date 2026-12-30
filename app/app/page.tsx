@@ -20,7 +20,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { MONTHS, MONTHS_LONG, TODAY, age, ageBands, daysUntilBirthday, formatBRL, formatAxisBRL, formatDate, inicioDaSemana, parseISO } from "@/lib/format"
+import { MONTHS, MONTHS_LONG, age, ageBands, dataDeHoje, aniversariantesDaSemana, formatAxisBRL, formatBRL, hojeISO, inicioDaSemana, parseISO } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 
@@ -39,7 +39,7 @@ const genderConfig = {
 export default function DashboardPage() {
   const { members, transactions, visits, events, church } = useApp()
   const papel = useApp((s) => s.me.papel)
-  const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(TODAY.toISOString().slice(0, 10))))
+  const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(hojeISO())))
   const primeiroNome = useApp((s) => s.me.nome.split(" ")[0])
   const ligadoAoCadastro = useApp((s) => !!s.me.memberId)
   // O líder recebe só as células que lidera (lib/data.ts › cellScope): sem nenhuma, o painel fica vazio.
@@ -48,12 +48,12 @@ export default function DashboardPage() {
   const data = React.useMemo(() => {
     const ativos = members.filter((m) => m.status === "ativo")
     const membrosIgreja = members.filter((m) => m.status === "ativo" || m.status === "afastado")
-    const mesAtual = TODAY.toISOString().slice(0, 7)
-    const visitantesMes = members.filter((m) => m.status === "visitante" && m.membroDesde.startsWith(mesAtual)).length
-    const novosMes = members.filter((m) => m.status !== "visitante" && m.membroDesde.startsWith(mesAtual)).length
+    const mesAtual = hojeISO().slice(0, 7)
+    const visitantesMes = members.filter((m) => m.status === "visitante" && m.membroDesde?.startsWith(mesAtual)).length
+    const novosMes = members.filter((m) => m.status !== "visitante" && m.membroDesde?.startsWith(mesAtual)).length
 
-    const fluxo = MONTHS.slice(0, TODAY.getMonth() + 1).map((mes, i) => {
-      const key = `${TODAY.getFullYear()}-${String(i + 1).padStart(2, "0")}`
+    const fluxo = MONTHS.slice(0, dataDeHoje().getMonth() + 1).map((mes, i) => {
+      const key = `${dataDeHoje().getFullYear()}-${String(i + 1).padStart(2, "0")}`
       const doMes = transactions.filter((t) => t.data.startsWith(key))
       return {
         mes,
@@ -69,11 +69,7 @@ export default function DashboardPage() {
       fill: `var(--color-${s})`,
     }))
 
-    const aniversariantes = members
-      .filter((m) => m.status !== "transferido")
-      .map((m) => ({ m, dias: daysUntilBirthday(m.nascimento) }))
-      .filter((x) => x.dias <= 7)
-      .sort((a, b) => a.dias - b.dias)
+    const aniversariantes = aniversariantesDaSemana(members)
 
     const ultimaVisita = new Map<string, string>()
     for (const v of visits) if (!ultimaVisita.has(v.membroId)) ultimaVisita.set(v.membroId, v.data)
@@ -81,7 +77,7 @@ export default function DashboardPage() {
       .filter((m) => m.status === "afastado")
       .filter((m) => {
         const u = ultimaVisita.get(m.id)
-        return !u || (TODAY.getTime() - parseISO(u).getTime()) / 86_400_000 > 60
+        return !u || (dataDeHoje().getTime() - parseISO(u).getTime()) / 86_400_000 > 60
       })
 
     return {
@@ -96,7 +92,7 @@ export default function DashboardPage() {
       genero,
       aniversariantes,
       semVisita,
-      proximos: events.filter((e) => e.data >= TODAY.toISOString().slice(0, 10)).slice(0, 5),
+      proximos: events.filter((e) => e.data >= hojeISO()).slice(0, 5),
     }
   }, [members, transactions, visits, events])
 
@@ -106,7 +102,7 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title={primeiroNome ? `Olá, ${primeiroNome}!` : "Olá!"}
-        description={`${church.nome} · ${TODAY.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}`}
+        description={`${church.nome} · ${dataDeHoje().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}`}
       >
         {canWrite(papel, "visitas") && <Button variant="outline" asChild><Link href="/app/visitas?nova=1"><HeartHandshake /> Registrar visita</Link></Button>}
         {canWrite(papel, "membros") && <Button asChild><Link href="/app/membros/novo"><UserPlus /> Novo membro</Link></Button>}
@@ -148,9 +144,9 @@ export default function DashboardPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Fluxo financeiro {TODAY.getFullYear()}</CardTitle>
+            <CardTitle>Fluxo financeiro {dataDeHoje().getFullYear()}</CardTitle>
             <CardDescription>
-              {MONTHS_LONG[TODAY.getMonth()]}: {formatBRL(data.doMesAtual.entradas)} de entradas e {formatBRL(data.doMesAtual.saidas)} de saídas
+              {MONTHS_LONG[dataDeHoje().getMonth()]}: {formatBRL(data.doMesAtual.entradas)} de entradas e {formatBRL(data.doMesAtual.saidas)} de saídas
             </CardDescription>
             <CardAction>
               <Button variant="ghost" size="sm" asChild><Link href="/app/financeiro">Ver financeiro <ArrowRight /></Link></Button>
@@ -183,12 +179,12 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {data.aniversariantes.length === 0 && <p className="text-sm text-muted-foreground">Nenhum aniversário nesta semana.</p>}
-            {data.aniversariantes.slice(0, 6).map(({ m, dias }) => (
+            {data.aniversariantes.slice(0, 6).map(({ m, nascimento, dias }) => (
               <Link key={m.id} href={`/app/membros/${m.id}`} className="flex items-center gap-3 rounded-lg p-1 hover:bg-muted">
                 <MemberAvatar nome={m.nome} className="size-9" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{m.nome}</p>
-                  <p className="text-xs text-muted-foreground">Faz {age(m.nascimento) + (dias === 0 ? 0 : 1)} anos</p>
+                  <p className="text-xs text-muted-foreground">Faz {age(nascimento) + (dias === 0 ? 0 : 1)} anos</p>
                 </div>
                 <Badge variant={dias === 0 ? "default" : "secondary"}>{dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : `em ${dias} dias`}</Badge>
               </Link>
@@ -286,7 +282,7 @@ export default function DashboardPage() {
                   <MemberAvatar nome={m.nome} className="size-9" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{m.nome}</p>
-                    <p className="truncate text-xs text-muted-foreground">{m.endereco.bairro} · membro desde {formatDate(m.membroDesde).slice(-4)}</p>
+                    <p className="truncate text-xs text-muted-foreground">{[m.endereco.bairro, m.membroDesde && `membro desde ${m.membroDesde.slice(0, 4)}`].filter(Boolean).join(" · ")}</p>
                   </div>
                 </Link>
               ))}

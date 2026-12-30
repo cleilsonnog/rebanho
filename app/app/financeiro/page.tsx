@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { MONTHS, MONTHS_LONG, TODAY, formatBRL, formatAxisBRL, formatDate } from "@/lib/format"
+import { MONTHS, MONTHS_LONG, dataDeHoje, formatAxisBRL, formatBRL, formatDate, hojeISO } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { CATEGORIAS_ENTRADA, CATEGORIAS_SAIDA } from "@/lib/seed"
 import { useApp } from "@/lib/store"
@@ -107,7 +107,7 @@ function NovoLancamento({ open, onOpenChange }: { open: boolean; onOpenChange: (
               </Field>
               <Field>
                 <FieldLabel htmlFor="data">Data</FieldLabel>
-                <Input {...invalid("data")} id="data" name="data" type="date" defaultValue={TODAY.toISOString().slice(0, 10)} required />
+                <Input {...invalid("data")} id="data" name="data" type="date" defaultValue={hojeISO()} required />
                 <FieldError>{errors.data}</FieldError>
               </Field>
               <Field>
@@ -147,18 +147,22 @@ export default function FinanceiroPage() {
   const papel = useApp((s) => s.me.papel)
   const pode = canWrite(papel, "financeiro")
   const [open, setOpen] = React.useState(false)
-  const [mes, setMes] = React.useState(String(TODAY.getMonth() + 1))
+  const anoAtual = dataDeHoje().getFullYear()
+  const [ano, setAno] = React.useState(anoAtual)
+  const [mes, setMes] = React.useState(String(dataDeHoje().getMonth() + 1))
   const [filtroTipo, setFiltroTipo] = React.useState<"todos" | TransactionType>("todos")
   const nomes = React.useMemo(() => new Map(members.map((m) => [m.id, m.nome])), [members])
 
-  const ano = TODAY.getFullYear()
+  // Anos com lançamento, mais o atual. No ano atual, os meses vão só até o de hoje.
+  const anos = [...new Set([anoAtual, ...transactions.map((t) => Number(t.data.slice(0, 4)))])].sort((a, b) => b - a)
+  const meses = ano === anoAtual ? dataDeHoje().getMonth() + 1 : 12
   const prefixo = mes === "ano" ? `${ano}` : `${ano}-${mes.padStart(2, "0")}`
   const periodo = transactions.filter((t) => t.data.startsWith(prefixo))
   const entradas = periodo.filter((t) => t.tipo === "entrada").reduce((a, t) => a + t.valor, 0)
   const saidas = periodo.filter((t) => t.tipo === "saida").reduce((a, t) => a + t.valor, 0)
   const dizimistas = new Set(periodo.filter((t) => t.categoria === "Dízimo" && t.membroId).map((t) => t.membroId)).size
 
-  const fluxo = MONTHS.slice(0, TODAY.getMonth() + 1).map((m, i) => {
+  const fluxo = MONTHS.slice(0, meses).map((m, i) => {
     const k = `${ano}-${String(i + 1).padStart(2, "0")}`
     const doMes = transactions.filter((t) => t.data.startsWith(k))
     return {
@@ -189,11 +193,17 @@ export default function FinanceiroPage() {
   return (
     <>
       <PageHeader title="Financeiro" description="Dízimos, ofertas, campanhas e despesas da igreja.">
+        {anos.length > 1 && (
+          <Select value={String(ano)} onValueChange={(v) => { setAno(Number(v)); setMes("ano") }}>
+            <SelectTrigger className="w-24" aria-label="Ano"><SelectValue /></SelectTrigger>
+            <SelectContent>{anos.map((a) => <SelectItem key={a} value={String(a)}>{a}</SelectItem>)}</SelectContent>
+          </Select>
+        )}
         <Select value={mes} onValueChange={setMes}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ano">Ano de {ano}</SelectItem>
-            {MONTHS_LONG.slice(0, TODAY.getMonth() + 1).map((m, i) => <SelectItem key={m} value={String(i + 1)}>{m}</SelectItem>)}
+            {MONTHS_LONG.slice(0, meses).map((m, i) => <SelectItem key={m} value={String(i + 1)}>{m}</SelectItem>)}
           </SelectContent>
         </Select>
         <Button variant="outline" onClick={() => window.print()}><Printer /> Relatório</Button>

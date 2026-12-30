@@ -26,8 +26,8 @@ export function MemberCardFront({ m, church, validade }: { m: Member; church: Ch
       </div>
       <div className="relative mt-4 flex items-end justify-between">
         <div className="text-[11px] leading-relaxed opacity-90">
-          <p>Membro desde {formatDate(m.membroDesde)}</p>
-          {m.batizado && <p>Batismo {formatDate(m.dataBatismo)}</p>}
+          {m.membroDesde && <p>Membro desde {formatDate(m.membroDesde)}</p>}
+          {m.batizado && <p>{m.dataBatismo ? `Batismo ${formatDate(m.dataBatismo)}` : "Batizado(a)"}</p>}
           <p className={`mt-1 flex items-center gap-1 font-semibold ${ativo ? "text-[#ffd27a]" : "text-white/70"}`}>
             <BadgeCheck className="size-3.5" /> {STATUS_LABEL[m.status]} · válida até {validade}
           </p>
@@ -47,7 +47,7 @@ export function MemberCardBack({ m, church, url }: { m: Member; church: Church; 
       <div className="min-w-0 space-y-1 text-[11px] leading-relaxed">
         <p className="text-xs font-semibold">Verifique esta carteirinha</p>
         <p className="text-neutral-500">Aponte a câmera para o QR Code para confirmar a membresia.</p>
-        <p className="pt-2">Nascimento: {formatDate(m.nascimento)}</p>
+        <p className="pt-2">{m.nascimento && `Nascimento: ${formatDate(m.nascimento)}`}</p>
         <p className="truncate">{church.endereco.cidade}/{church.endereco.uf} · {church.telefone}</p>
         <p className="pt-2 border-t border-neutral-200 font-medium">{church.pastor}</p>
         <p className="text-neutral-500">Pastor responsável</p>

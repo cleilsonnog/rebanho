@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { TODAY, cellSchedule, formatDate, inicioDaSemana } from "@/lib/format"
+import { cellSchedule, formatDate, hojeISO, inicioDaSemana } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 
@@ -42,13 +42,13 @@ function CelulasPageContent() {
   const pode = useApp((s) => canWrite(s.me.papel, "celulas"))
   const me = useApp((s) => s.me)
   const podeEstudo = useApp((s) => canWrite(s.me.papel, "estudos"))
-  const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(TODAY.toISOString().slice(0, 10))))
+  const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(hojeISO())))
   const [open, setOpen] = React.useState(false)
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
 
   const ultima = (id: string) => meetings.find((r) => r.celulaId === id)
   const naCelula = cells.reduce((a, c) => a + c.membroIds.length, 0)
-  const mes = new Date().toISOString().slice(0, 7)
+  const mes = hojeISO().slice(0, 7)
   const doMes = meetings.filter((r) => r.data.startsWith(mes))
   const visitantesMes = doMes.reduce((a, r) => a + r.visitantes.length, 0)
   const semMapa = cells.filter((c) => c.lat === 0 && c.lng === 0).length

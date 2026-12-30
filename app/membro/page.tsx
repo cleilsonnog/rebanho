@@ -11,7 +11,7 @@ import { LogoImg } from "@/components/app/church-logo"
 import { Carteirinha, Certificados, InstalarApp, PedirCorrecao, SairButton } from "@/components/portal/portal-client"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, formatDate } from "@/lib/format"
+import { ESTADO_CIVIL_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, formatDate } from "@/lib/format"
 import { db } from "@/lib/db"
 import { carregarPortal, resolverAcesso } from "@/lib/portal"
 import { contaLogada } from "@/lib/login"
@@ -36,7 +36,6 @@ export async function generateMetadata({ searchParams }: { searchParams: Busca }
 
 export const viewport: Viewport = { themeColor: "#5f3cc5" }
 
-const ESTADO_CIVIL = { solteiro: "Solteiro(a)", casado: "Casado(a)", divorciado: "Divorciado(a)", viuvo: "Viúvo(a)" }
 
 function Aviso({ children }: { children: React.ReactNode }) {
   return (
@@ -156,7 +155,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
           <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="size-5 text-primary" /> Meus dados</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 gap-4">
             <Info label="Nascimento">{formatDate(m.nascimento)}</Info>
-            <Info label="Estado civil">{ESTADO_CIVIL[m.estadoCivil]}</Info>
+            <Info label="Estado civil">{m.estadoCivil && ESTADO_CIVIL_LABEL[m.estadoCivil]}</Info>
             <Info label="Telefone">{m.telefone}</Info>
             <Info label="E-mail">{m.email}</Info>
             <div className="col-span-2">
@@ -165,7 +164,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
               </Info>
             </div>
             <Info label="Membro desde">{formatDate(m.membroDesde)}</Info>
-            <Info label="Batismo">{m.batizado ? formatDate(m.dataBatismo) : "Não batizado(a)"}</Info>
+            <Info label="Batismo">{m.batizado ? (m.dataBatismo ? formatDate(m.dataBatismo) : "Batizado(a), sem a data") : "Não batizado(a)"}</Info>
             {m.ministerios.length > 0 && (
               <div className="col-span-2 flex flex-wrap gap-1.5">
                 {m.ministerios.map((x) => <Badge key={x} variant="secondary">{x}</Badge>)}

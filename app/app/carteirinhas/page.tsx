@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { TODAY } from "@/lib/format"
+import { dataDeHoje } from "@/lib/format"
 import { useApp } from "@/lib/store"
 
 function CarteirinhasContent() {
@@ -24,7 +24,7 @@ function CarteirinhasContent() {
   const inicial = params.get("membro")
   const [selected, setSelected] = React.useState<string[]>(inicial ? [inicial] : elegiveis.slice(0, 1).map((m) => m.id))
   const [q, setQ] = React.useState("")
-  const [validade, setValidade] = React.useState(`12/${TODAY.getFullYear() + 1}`)
+  const [validade, setValidade] = React.useState(`12/${dataDeHoje().getFullYear() + 1}`)
   // Só renderiza no navegador (o layout do app espera a store reidratar).
   const origin = typeof window === "undefined" ? "" : window.location.origin
 

@@ -48,7 +48,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { ROLE_LABEL, daysUntilBirthday, initials } from "@/lib/format"
+import { ROLE_LABEL, aniversariantesDaSemana, initials } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { UserRole } from "@/lib/types"
@@ -112,7 +112,7 @@ export function AppSidebar() {
   const professor = useApp((s) => s.schoolClasses.length > 0)
   const nome = me.nome || me.email
   const birthdays = useApp(
-    (s) => s.members.filter((m) => m.status !== "transferido" && daysUntilBirthday(m.nascimento) <= 7).length
+    (s) => aniversariantesDaSemana(s.members).length
   )
 
   const isActive = (href: string) => (href === "/app" ? pathname === "/app" : pathname.startsWith(href))

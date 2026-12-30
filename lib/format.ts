@@ -1,7 +1,15 @@
 import type { Member, MemberStatus, Parentesco, SituacaoAluno, UserRole } from "./types"
 
-// Data de referência da demonstração. Em produção, troque por `new Date()`.
-export const TODAY = new Date("2026-10-24T12:00:00")
+const diaNoBrasil = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" })
+
+/**
+ * Dia de hoje no Brasil, "aaaa-mm-dd". O servidor roda em UTC: sem o fuso, depois das 21h já seria amanhã.
+ * É função, e não constante, porque o servidor e a aba do painel ficam abertos por vários dias.
+ */
+export const hojeISO = () => diaNoBrasil.format(new Date())
+
+/** O mesmo dia como `Date`, ao meio-dia, para fazer contas. */
+export const dataDeHoje = () => parseISO(hojeISO())
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 export const formatBRL = (v: number) => brl.format(v)
@@ -19,7 +27,7 @@ export const MONTHS_LONG = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 ]
 
-export function age(iso: string, ref = TODAY) {
+export function age(iso: string, ref = dataDeHoje()) {
   const d = parseISO(iso)
   let a = ref.getFullYear() - d.getFullYear()
   const m = ref.getMonth() - d.getMonth()
@@ -27,8 +35,20 @@ export function age(iso: string, ref = TODAY) {
   return a
 }
 
+/** "34 anos", ou vazio quando a data de nascimento não foi informada. */
+export const idade = (m: Pick<Member, "nascimento">) => (m.nascimento ? `${age(m.nascimento)} anos` : "")
+
+/** Faz aniversário nos próximos 7 dias, em ordem (sem os transferidos e sem quem não tem a data). */
+export const aniversariantesDaSemana = (members: Member[]) =>
+  members
+    .flatMap((m) => (m.nascimento && m.status !== "transferido" ? [{ m, nascimento: m.nascimento, dias: daysUntilBirthday(m.nascimento) }] : []))
+    .filter((x) => x.dias <= 7)
+    .sort((a, b) => a.dias - b.dias)
+
+export const ESTADO_CIVIL_LABEL = { solteiro: "Solteiro(a)", casado: "Casado(a)", divorciado: "Divorciado(a)", viuvo: "Viúvo(a)" } as const
+
 /** Dias até o próximo aniversário (0 = hoje). */
-export function daysUntilBirthday(iso: string, ref = TODAY) {
+export function daysUntilBirthday(iso: string, ref = dataDeHoje()) {
   const d = parseISO(iso)
   const start = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate())
   let next = new Date(ref.getFullYear(), d.getMonth(), d.getDate())
@@ -97,6 +117,7 @@ export const ageBands = (members: Member[]) =>
   AGE_BANDS.map((b) => ({
     faixa: b.label,
     total: members.filter((m) => {
+      if (!m.nascimento) return false
       const a = age(m.nascimento)
       return a >= b.min && a <= b.max
     }).length,

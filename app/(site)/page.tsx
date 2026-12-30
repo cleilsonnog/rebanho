@@ -76,7 +76,7 @@ const faq = [
   ["Consigo emitir certificados?", "Sim. Há modelos de batismo, apresentação de criança, curso, congresso, membresia e casamento, em três estilos. Você pode imprimir ou salvar em PDF, um por vez ou em lote."],
   ["Tem aplicativo para celular?", "O Cada Ovelha funciona no navegador do celular, sem baixar nada da loja. O portal do membro pode ser instalado na tela inicial como um aplicativo, no Android e no iPhone."],
   ["Os membros podem acessar?", "Sim, pelo portal do membro. A secretaria libera o acesso de cada pessoa (ou de todas com e-mail de uma vez) e o membro entra com o próprio e-mail ou a conta Google. Ele vê a carteirinha, os próprios dados, a célula, as escolas e a agenda, e pode pedir a correção de algum dado. Não vê dízimos nem dados de outras pessoas, e a secretaria pode cortar o acesso a qualquer momento."],
-  ["Já tenho uma lista de membros. Posso importar?", "Pode. Envie uma planilha (CSV ou Excel exportado em CSV) e revise os dados antes de salvar. A leitura das fichas de papel por foto chega em breve."],
+  ["Já tenho uma lista de membros. Posso importar?", "Pode. Envie a planilha em Excel ou CSV, do jeito que ela está, e confira os dados antes de salvar. Quem já está no cadastro é apontado para não entrar duas vezes. A leitura das fichas de papel por foto chega em breve."],
   ["Quantos membros posso cadastrar?", "Até 100 membros ativos, o Cada Ovelha é grátis e sem prazo. Acima disso há planos para até 300, até 1.000 e sem limite. Visitantes, afastados e transferidos não contam."],
   ["E se a igreja passar do limite do plano?", `Nada é perdido nem bloqueado. O painel avisa e vocês têm ${DIAS_TOLERANCIA} dias para escolher um plano. Depois disso, só não dá para cadastrar novos membros ativos até escolher.`],
   ["Preciso pagar para começar?", "Não. O plano Semente é grátis, com todas as funções, e não pede cartão de crédito."],
@@ -167,7 +167,7 @@ export default function LandingPage() {
             <CardHeader>
               <FileSpreadsheet className="mb-2 size-8 text-primary" />
               <CardTitle>Planilha</CardTitle>
-              <CardDescription>Envie o CSV, ligue as colunas aos campos e importe centenas de pessoas de uma vez.</CardDescription>
+              <CardDescription>Envie o arquivo do Excel, confira as colunas e importe centenas de pessoas de uma vez.</CardDescription>
             </CardHeader>
           </Card>
           <Card className="border-primary/30 bg-primary/5">

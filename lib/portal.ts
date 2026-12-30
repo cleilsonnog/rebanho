@@ -5,8 +5,8 @@ import type { z } from "zod"
 import type { ActionResult } from "./action"
 import { ActionError } from "./church"
 import { db } from "./db"
-import { cellInclude, loadFiliais, toCertificate, toChurch, toEvent, toISO, toMember } from "./data"
-import { age } from "./format"
+import { cellInclude, loadFiliais, toCertificate, toChurch, toEvent, toDate, toISO, toMember } from "./data"
+import { age, hojeISO } from "./format"
 import { contaLogada } from "./login"
 import { limitar } from "./rate-limit"
 import { fieldErrors } from "./validations"
@@ -59,7 +59,7 @@ export async function resolverAcesso(emails: string[], igrejaId?: string): Promi
       select: { id: true, nome: true, nascimento: true },
       orderBy: { nascimento: "asc" },
     })
-    for (const f of filhos) if (age(toISO(f.nascimento)) < 18) visiveis.push({ id: f.id, nome: f.nome, parentesco: "filho" })
+    for (const f of filhos) if (f.nascimento && age(toISO(f.nascimento)) < 18) visiveis.push({ id: f.id, nome: f.nome, parentesco: "filho" })
   }
   return { tipo: "ok", churchId: igreja.id, igreja: igreja.nome, visiveis }
 }
@@ -121,7 +121,7 @@ const nomeCurto = (nome: string) => {
  */
 export async function carregarPortal(churchId: string, membroId: string): Promise<PortalData> {
   const umAnoAtras = new Date(Date.now() - 365 * 86_400_000)
-  const hoje = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`)
+  const hoje = toDate(hojeISO())
   const [church, m] = await Promise.all([
     db.church.findUniqueOrThrow({ where: { id: churchId } }),
     db.member.findFirstOrThrow({
@@ -135,7 +135,7 @@ export async function carregarPortal(churchId: string, membroId: string): Promis
       },
     }),
   ])
-  const mes = new Date().getUTCMonth()
+  const mes = hoje.getUTCMonth()
   const [filiais, reunioes, eventos, ativos, colegas] = await Promise.all([
     loadFiliais(church),
     m.cellId
@@ -178,8 +178,7 @@ export async function carregarPortal(churchId: string, membroId: string): Promis
     correcaoPendente: m.correcoes[0] ? { criadoEm: m.correcoes[0].createdAt.toISOString() } : undefined,
     aniversariantes: church.portalAniversariantes
       ? ativos
-          .filter((a) => a.nascimento.getUTCMonth() === mes)
-          .map((a) => ({ nome: nomeCurto(a.nome), dia: a.nascimento.getUTCDate() }))
+          .flatMap((a) => (a.nascimento?.getUTCMonth() === mes ? [{ nome: nomeCurto(a.nome), dia: a.nascimento.getUTCDate() }] : []))
           .sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome, "pt-BR"))
       : undefined,
     colegas: church.portalColegasCelula && m.cellId ? colegas.map((c) => nomeCurto(c.nome)) : undefined,

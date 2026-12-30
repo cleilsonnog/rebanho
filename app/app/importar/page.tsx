@@ -2,222 +2,317 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Camera, Download, FileSpreadsheet, Upload } from "lucide-react"
+import { Camera, Download, FileSpreadsheet, TriangleAlert, Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { TODAY } from "@/lib/format"
+import { STATUS_LABEL, formatDate } from "@/lib/format"
+import { CAMPOS, acharCabecalho, detectarColunas, emLotes, lerTelefones, marcarRepetidos, montarPessoas, semDDD, type Mapa, type Pessoa } from "@/lib/importacao"
 import { canWrite } from "@/lib/permissions"
-import { useApp, useCongregacoesPermitidas } from "@/lib/store"
-import type { Endereco, Member } from "@/lib/types"
-import { memberSchema } from "@/lib/validations"
+import { PlanilhaInvalida, lerPlanilha } from "@/lib/planilha"
+import { DIAS_TOLERANCIA } from "@/lib/planos"
+import { CARGOS } from "@/lib/seed"
+import { useApp, useCongregacoesPermitidas, usePlano } from "@/lib/store"
+import { cn } from "@/lib/utils"
 
-const CAMPOS = [
-  { key: "nome", label: "Nome", aliases: ["nome", "nome completo", "membro"] },
-  { key: "telefone", label: "Telefone", aliases: ["telefone", "celular", "whatsapp", "fone"] },
-  { key: "email", label: "E-mail", aliases: ["email", "e-mail"] },
-  { key: "nascimento", label: "Nascimento", aliases: ["nascimento", "data de nascimento", "aniversario", "aniversário"] },
-  { key: "sexo", label: "Sexo", aliases: ["sexo", "genero", "gênero"] },
-  { key: "bairro", label: "Bairro", aliases: ["bairro"] },
-  { key: "rua", label: "Endereço", aliases: ["endereco", "endereço", "rua", "logradouro"] },
-  { key: "cargo", label: "Cargo", aliases: ["cargo", "função", "funcao"] },
-] as const
-type CampoKey = (typeof CAMPOS)[number]["key"]
+const NUMERO = new Intl.NumberFormat("pt-BR")
+const LINHAS_NA_TELA = 200
 
-function parseCSV(text: string) {
-  const sep = (text.split("\n")[0].match(/;/g)?.length ?? 0) > (text.split("\n")[0].match(/,/g)?.length ?? 0) ? ";" : ","
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ""
-  let quoted = false
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
-      else if (c === '"') quoted = false
-      else cell += c
-    } else if (c === '"') quoted = true
-    else if (c === sep) { row.push(cell.trim()); cell = "" }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++
-      row.push(cell.trim()); cell = ""
-      if (row.some(Boolean)) rows.push(row)
-      row = []
-    } else cell += c
+type Grupo = "todas" | "prontas" | "avisos" | "repetidas" | "erros"
+
+const grupoDe = (p: Pessoa): Exclude<Grupo, "todas"> => (p.erro ? "erros" : p.repetido ? "repetidas" : p.avisos.length ? "avisos" : "prontas")
+const motivo = (p: Pessoa) => [p.erro, p.repetido, ...p.avisos].filter(Boolean).join(". ")
+
+/** A planilha aberta: a tabela lida e em qual linha estão os títulos. */
+interface Arquivo {
+  nome: string
+  linhas: string[][]
+  cabecalho: number
+}
+
+function EscolherArquivo({ onArquivo }: { onArquivo: (a: Arquivo) => void }) {
+  const [lendo, setLendo] = React.useState(false)
+  const [sobre, setSobre] = React.useState(false)
+
+  async function abrir(file: File | undefined) {
+    if (!file || lendo) return
+    setLendo(true)
+    try {
+      const { linhas } = await lerPlanilha(file, (l) => acharCabecalho(l).reconhecido)
+      const cabecalho = acharCabecalho(linhas).linha
+      if (!linhas.slice(cabecalho + 1).some((l) => l.some(Boolean)))
+        return void toast.error("A planilha está sem pessoas", { description: "Ela precisa de uma linha com os títulos das colunas e uma linha para cada pessoa." })
+      onArquivo({ nome: file.name, linhas, cabecalho })
+    } catch (e) {
+      toast.error(e instanceof PlanilhaInvalida ? e.message : "Não foi possível abrir este arquivo. Confira a internet e tente de novo.")
+    } finally {
+      setLendo(false)
+    }
   }
-  row.push(cell.trim())
-  if (row.some(Boolean)) rows.push(row)
-  return rows
+
+  return (
+    <Card>
+      <CardContent className="py-6">
+        <label
+          className={cn(
+            "flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-12 text-center transition focus-within:border-primary hover:border-primary hover:bg-primary/5",
+            sobre && "border-primary bg-primary/5"
+          )}
+          onDragOver={(e) => { e.preventDefault(); setSobre(true) }}
+          onDragLeave={() => setSobre(false)}
+          onDrop={(e) => { e.preventDefault(); setSobre(false); abrir(e.dataTransfer.files[0]) }}
+        >
+          <FileSpreadsheet className="size-12 text-primary" />
+          <p className="font-medium">{lendo ? "Abrindo a planilha…" : "Arraste ou clique para escolher a planilha"}</p>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Excel (.xlsx) ou CSV, do jeito que a igreja já usa. Nada é gravado agora: primeiro você confere.
+          </p>
+          <input
+            type="file"
+            accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            className="sr-only"
+            onChange={(e) => {
+              abrir(e.target.files?.[0])
+              // Permite escolher de novo o mesmo arquivo, depois de corrigido.
+              e.target.value = ""
+            }}
+          />
+        </label>
+        <div className="mt-4 text-center">
+          <Button variant="link" asChild><a href="/modelo-membros.xlsx" download><Download /> Baixar planilha modelo</a></Button>
+          <p className="text-sm text-muted-foreground">Para quem ainda não tem a lista no computador.</p>
+        </div>
+      </CardContent>
+    </Card>
+  )
 }
 
-/** Aceita dd/mm/aaaa ou aaaa-mm-dd. */
-function toISO(v: string) {
-  const br = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
-  if (br) return `${br[3]}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`
-  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "2000-01-01"
-}
-
-/** A cidade da igreja entra como padrão; a posição no mapa é calculada depois, no servidor, pelo bairro. */
-function buildMember(get: (k: CampoKey) => string, congregacao: string, igreja: Endereco): Omit<Member, "id"> {
-  const bairro = get("bairro")
-  return {
-    nome: get("nome"),
-    sexo: /^f/i.test(get("sexo")) ? "F" : "M",
-    nascimento: toISO(get("nascimento")),
-    telefone: get("telefone"),
-    email: get("email"),
-    estadoCivil: "solteiro",
-    endereco: { rua: get("rua"), numero: "", bairro, cidade: igreja.cidade, uf: igreja.uf, cep: "" },
-    lat: 0,
-    lng: 0,
-    congregacao,
-    cargo: get("cargo") || "Membro",
-    ministerios: [],
-    status: "ativo",
-    batizado: false,
-    membroDesde: TODAY.toISOString().slice(0, 10),
-  }
-}
-
-const MODELO = "Nome;Telefone;E-mail;Nascimento;Sexo;Bairro;Endereço;Cargo\nMaria da Silva;(62) 99999-0000;maria@email.com;12/05/1985;F;Setor Bueno;Rua T-30, 120;Membro\n"
-
-function Planilha() {
+function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void }) {
   const router = useRouter()
   const addMembers = useApp((s) => s.addMembers)
+  const members = useApp((s) => s.members)
+  const church = useApp((s) => s.church)
+  const plano = usePlano()
   const congregacoes = useCongregacoesPermitidas()
-  const enderecoIgreja = useApp((s) => s.church.endereco)
-  const [rows, setRows] = React.useState<string[][]>([])
-  const [map, setMap] = React.useState<Record<CampoKey, number>>({} as Record<CampoKey, number>)
+  const { linhas, cabecalho } = arquivo
+  const titulos = linhas[cabecalho]
+  const [mapa, setMapa] = React.useState<Mapa>(() => detectarColunas(titulos))
   const [cong, setCong] = React.useState(congregacoes[0] ?? "")
-  const [pending, setPending] = React.useState(false)
-  const header = rows[0] ?? []
-  const body = rows.slice(1).filter((r) => r[map.nome] ?? "")
+  const [ddd, setDdd] = React.useState(() => lerTelefones(church.telefone, "")[0]?.slice(0, 2) ?? "")
+  /** Escolhas feitas à mão, pelo número da linha. Sem escolha, repetidos ficam de fora e os demais entram. */
+  const [escolhas, setEscolhas] = React.useState<Record<number, boolean>>({})
+  const [grupo, setGrupo] = React.useState<Grupo>("todas")
+  const [enviando, setEnviando] = React.useState<number | null>(null)
 
-  async function onFile(file: File) {
-    const parsed = parseCSV(await file.text())
-    if (parsed.length < 2) return toast.error("A planilha precisa de um cabeçalho e ao menos uma linha")
-    setRows(parsed)
-    const auto = {} as Record<CampoKey, number>
-    for (const c of CAMPOS) {
-      const idx = parsed[0].findIndex((h) => (c.aliases as readonly string[]).includes(h.toLowerCase().trim()))
-      auto[c.key] = idx
-    }
-    setMap(auto)
-  }
+  const pessoas = React.useMemo(
+    () =>
+      marcarRepetidos(
+        montarPessoas(linhas, cabecalho, mapa, { congregacao: cong, permitidas: congregacoes, todas: church.congregacoes, igreja: church.endereco, cargos: CARGOS, ddd }),
+        members
+      ),
+    [linhas, cabecalho, mapa, cong, congregacoes, church, ddd, members]
+  )
+  const entra = (p: Pessoa) => !p.erro && (escolhas[p.linha] ?? !p.repetido)
+  const selecionadas = pessoas.filter(entra)
+  const contagem = { todas: pessoas.length, prontas: 0, avisos: 0, repetidas: 0, erros: 0 }
+  for (const p of pessoas) contagem[grupoDe(p)]++
+  const doGrupo = pessoas.filter((p) => grupo === "todas" || grupoDe(p) === grupo)
+
+  const faltaDDD = mapa.telefone >= 0 && linhas.some((l, i) => i > cabecalho && semDDD(l[mapa.telefone] ?? ""))
+  const sobrando = titulos.filter((t, i) => t && !Object.values(mapa).includes(i))
+  const novosAtivos = selecionadas.filter((p) => p.dados.status === "ativo").length
+  const limite = plano?.plano.limite ?? null
+  const passa = plano && limite !== null && plano.ativos + novosAtivos > limite ? { total: plano.ativos + novosAtivos, limite, bloqueia: !plano.cabem(novosAtivos) } : null
 
   async function importar() {
-    if (map.nome == null || map.nome < 0) return toast.error("Indique qual coluna tem o nome")
-    const ms = body.map((r) => buildMember((k) => (map[k] >= 0 ? r[map[k]] ?? "" : ""), cong, enderecoIgreja))
-
-    // Valida linha a linha: importa as válidas e informa as que ficaram de fora (linha 1 é o cabeçalho).
-    const validas: typeof ms = []
-    const erros: string[] = []
-    ms.forEach((m, i) => {
-      const r = memberSchema.safeParse(m)
-      if (r.success) validas.push(m)
-      else erros.push(`Linha ${i + 2}: ${r.error.issues[0].message}`)
-    })
-    if (validas.length === 0) return toast.error("Nenhuma linha válida", { description: erros.slice(0, 5).join(" · ") })
-
-    setPending(true)
-    const r = await addMembers(validas).finally(() => setPending(false))
-    if (!r.ok) return toast.error(r.error)
-    toast.success(`${r.data.length} pessoas importadas`)
-    if (erros.length)
-      toast.warning(`${erros.length} linha(s) ignorada(s)`, {
-        description: erros.slice(0, 5).join(" · ") + (erros.length > 5 ? " …" : ""),
-        duration: 15_000,
-      })
+    const lotes = emLotes(selecionadas.map((p) => p.dados))
+    let feitas = 0
+    setEnviando(0)
+    try {
+      for (const lote of lotes) {
+        const r = await addMembers(lote)
+        if (!r.ok) {
+          // Quem já entrou passa a aparecer como repetido; é só importar de novo para mandar o resto.
+          toast.error(r.error, feitas ? { description: `${feitas} pessoas já entraram. As outras continuam aqui para você tentar de novo.` } : undefined)
+          return
+        }
+        feitas += r.data.length
+        setEnviando(feitas)
+      }
+    } finally {
+      setEnviando(null)
+    }
+    toast.success(feitas === 1 ? "1 pessoa importada" : `${NUMERO.format(feitas)} pessoas importadas`)
     router.push("/app/membros")
   }
 
-  function baixarModelo() {
-    const url = URL.createObjectURL(new Blob(["﻿" + MODELO], { type: "text/csv;charset=utf-8" }))
+  /** As linhas que não entram ou entram incompletas, com o motivo, para corrigir no Excel. */
+  function baixarPendencias() {
+    const celula = (v: string) => `"${v.replace(/"/g, '""')}"`
+    const pendentes = pessoas.filter((p) => p.erro || p.avisos.length)
+    const csv = [["Linha", "O que conferir", ...titulos], ...pendentes.map((p) => [String(p.linha), motivo(p), ...linhas[p.linha - 1]])]
+      .map((l) => l.map(celula).join(";"))
+      .join("\n")
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }))
     const a = document.createElement("a")
     a.href = url
-    a.download = "modelo-membros.csv"
+    a.download = "conferir-membros.csv"
     a.click()
     URL.revokeObjectURL(url)
   }
 
-  if (rows.length === 0)
-    return (
-      <Card>
-        <CardContent className="py-6">
-          <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-12 text-center transition hover:border-primary hover:bg-primary/5">
-            <FileSpreadsheet className="size-12 text-primary" />
-            <p className="font-medium">Arraste ou clique para escolher a planilha</p>
-            <p className="text-sm text-muted-foreground">Arquivo CSV (no Excel: Salvar como › CSV). Separador vírgula ou ponto e vírgula.</p>
-            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-          </label>
-          <div className="mt-4 text-center">
-            <Button variant="link" onClick={baixarModelo}><Download /> Baixar planilha modelo</Button>
-          </div>
-        </CardContent>
-      </Card>
-    )
+  const grupos: { id: Grupo; label: string }[] = [
+    { id: "todas", label: "Todas" },
+    { id: "prontas", label: "Prontas" },
+    { id: "avisos", label: "Entram com aviso" },
+    { id: "repetidas", label: "Repetidas" },
+    { id: "erros", label: "Não entram" },
+  ]
 
   return (
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Ligue as colunas aos campos</CardTitle>
-          <CardDescription>Detectamos automaticamente o que deu. Confira antes de importar.</CardDescription>
+          <CardTitle>1. Confira as colunas</CardTitle>
+          <CardDescription>
+            Ligamos o que deu para reconhecer em {arquivo.nome}. Só o nome é obrigatório.
+            {sobrando.length > 0 && ` Colunas da planilha que não serão usadas: ${sobrando.join(", ")}.`}
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CAMPOS.map((c) => (
             <Field key={c.key}>
-              <FieldLabel>{c.label}</FieldLabel>
-              <Select value={String(map[c.key] ?? -1)} onValueChange={(v) => setMap((m) => ({ ...m, [c.key]: Number(v) }))}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <FieldLabel htmlFor={`col-${c.key}`}>{c.label}</FieldLabel>
+              <Select value={String(mapa[c.key])} onValueChange={(v) => setMapa((m) => ({ ...m, [c.key]: Number(v) }))}>
+                <SelectTrigger id={`col-${c.key}`} className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="-1">— Ignorar —</SelectItem>
-                  {header.map((h, i) => <SelectItem key={i} value={String(i)}>{h || `Coluna ${i + 1}`}</SelectItem>)}
+                  <SelectItem value="-1">Não tem na planilha</SelectItem>
+                  {titulos.map((t, i) => <SelectItem key={i} value={String(i)}>{t || `Coluna ${i + 1}`}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>2. O que a planilha não diz</CardTitle>
+          <CardDescription>
+            O que faltar fica em branco para completar depois. Sem essas colunas, a pessoa entra como Ativo, no cargo Membro e sem batismo marcado.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field>
-            <FieldLabel>Congregação</FieldLabel>
+            <FieldLabel htmlFor="cong">Congregação de quem está sem</FieldLabel>
             <Select value={cong} onValueChange={setCong}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="cong" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{congregacoes.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
+          {faltaDDD && (
+            <Field>
+              <FieldLabel htmlFor="ddd">DDD dos telefones sem DDD</FieldLabel>
+              <Input id="ddd" inputMode="numeric" maxLength={2} placeholder="62" value={ddd} onChange={(e) => setDdd(e.target.value.replace(/\D/g, ""))} />
+            </Field>
+          )}
         </CardContent>
       </Card>
+
+      {passa && (
+        <div className="flex gap-3 rounded-xl border border-highlight/50 bg-highlight/10 p-4 text-sm">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0" />
+          <p>
+            Com esta lista a igreja fica com {NUMERO.format(passa.total)} membros ativos, e o plano {plano!.plano.nome} vai até {NUMERO.format(passa.limite)}.{" "}
+            {passa.bloqueia
+              ? "O prazo para escolher um plano já terminou: o administrador escolhe em Configurações › Plano antes de importar."
+              : `Pode importar todos: vocês têm ${plano!.prazo ? `até ${plano!.prazo.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : `${DIAS_TOLERANCIA} dias`} para escolher um plano, e nenhum cadastro é apagado.`}
+          </p>
+        </div>
+      )}
+
       <Card className="gap-0 p-0">
-        <div className="flex items-center justify-between border-b p-4">
-          <p className="font-medium">Pré-visualização <Badge variant="secondary" className="ml-2">{body.length} pessoas</Badge></p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setRows([])}>Trocar arquivo</Button>
-            <Button onClick={importar} disabled={pending}><Upload /> {pending ? "Importando…" : `Importar ${body.length}`}</Button>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+          <div>
+            <p className="font-medium">3. Confira as pessoas</p>
+            <p className="text-sm text-muted-foreground">Repetidas ficam desmarcadas. Marque se for outra pessoa com o mesmo nome.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {contagem.erros + contagem.avisos > 0 && <Button variant="outline" onClick={baixarPendencias}><Download /> Baixar o que conferir</Button>}
+            <Button variant="outline" onClick={trocar} disabled={enviando !== null}>Trocar arquivo</Button>
+            <Button onClick={importar} disabled={enviando !== null || selecionadas.length === 0 || !!passa?.bloqueia}>
+              <Upload /> {enviando === null ? `Importar ${NUMERO.format(selecionadas.length)}` : `Importando… ${enviando ? NUMERO.format(enviando) : ""}`}
+            </Button>
           </div>
         </div>
-        <div className="max-h-96 overflow-auto">
+        <div className="flex flex-wrap gap-2 border-b p-4">
+          {grupos.filter((g) => g.id === "todas" || contagem[g.id] > 0).map((g) => (
+            <Button key={g.id} size="sm" variant={grupo === g.id ? "default" : "outline"} aria-pressed={grupo === g.id} onClick={() => setGrupo(g.id)}>
+              {g.label} ({NUMERO.format(contagem[g.id])})
+            </Button>
+          ))}
+        </div>
+        <div className="max-h-128 overflow-auto">
           <Table>
             <TableHeader>
-              <TableRow>{CAMPOS.map((c) => <TableHead key={c.key}>{c.label}</TableHead>)}</TableRow>
+              <TableRow>
+                <TableHead className="w-10"><span className="sr-only">Importar</span></TableHead>
+                <TableHead>Linha</TableHead>
+                <TableHead>Nome</TableHead>
+                <TableHead>O que conferir</TableHead>
+                <TableHead>Telefone</TableHead>
+                <TableHead>Nascimento</TableHead>
+                <TableHead>Bairro</TableHead>
+                <TableHead>Congregação</TableHead>
+                <TableHead>Situação</TableHead>
+              </TableRow>
             </TableHeader>
             <TableBody>
-              {body.slice(0, 50).map((r, i) => (
-                <TableRow key={i}>
-                  {CAMPOS.map((c) => <TableCell key={c.key}>{map[c.key] >= 0 ? r[map[c.key]] : <span className="text-muted-foreground">—</span>}</TableCell>)}
+              {doGrupo.slice(0, LINHAS_NA_TELA).map((p) => (
+                <TableRow key={p.linha} className={cn(!entra(p) && "text-muted-foreground")}>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Importar ${p.dados.nome || `linha ${p.linha}`}`}
+                      checked={entra(p)}
+                      disabled={!!p.erro || enviando !== null}
+                      onCheckedChange={(v) => setEscolhas((e) => ({ ...e, [p.linha]: v === true }))}
+                    />
+                  </TableCell>
+                  <TableCell>{p.linha}</TableCell>
+                  <TableCell className="font-medium">{p.dados.nome || "Sem nome"}</TableCell>
+                  <TableCell className={cn("max-w-80 min-w-48 text-sm whitespace-normal", p.erro && "text-destructive")}>{motivo(p)}</TableCell>
+                  <TableCell>{p.dados.telefone}</TableCell>
+                  <TableCell>{p.dados.nascimento ? formatDate(p.dados.nascimento) : ""}</TableCell>
+                  <TableCell>{p.dados.endereco.bairro}</TableCell>
+                  <TableCell>{p.dados.congregacao}</TableCell>
+                  <TableCell>{p.erro ? "" : STATUS_LABEL[p.dados.status]}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
+        {doGrupo.length > LINHAS_NA_TELA && (
+          <p className="border-t p-4 text-sm text-muted-foreground">
+            Mostrando as primeiras {LINHAS_NA_TELA} de {NUMERO.format(doGrupo.length)}. Todas as marcadas serão importadas.
+          </p>
+        )}
       </Card>
     </div>
   )
+}
+
+function Planilha() {
+  const [arquivo, setArquivo] = React.useState<Arquivo | null>(null)
+  return arquivo ? <Conferir arquivo={arquivo} trocar={() => setArquivo(null)} /> : <EscolherArquivo onArquivo={setArquivo} />
 }
 
 function Foto() {

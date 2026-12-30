@@ -16,13 +16,12 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { SITUACAO_ALUNO_LABEL, TODAY, formatDate } from "@/lib/format"
+import { SITUACAO_ALUNO_LABEL, formatDate, hojeISO } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { SchoolClass, SchoolLesson, SituacaoAluno } from "@/lib/types"
 import { SITUACOES_ALUNO, schoolLessonSchema } from "@/lib/validations"
 
-const hoje = TODAY.toISOString().slice(0, 10)
 
 function AulaForm({
   turma,
@@ -62,7 +61,7 @@ function AulaForm({
           </div>
           <Field className="w-44">
             <FieldLabel htmlFor="a-data">Data</FieldLabel>
-            <Input {...invalid("data")} id="a-data" type="date" max={hoje} value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
+            <Input {...invalid("data")} id="a-data" type="date" max={hojeISO()} value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
             <FieldError>{errors.data}</FieldError>
           </Field>
         </CardHeader>
@@ -114,7 +113,7 @@ export default function TurmaPage() {
   const removeSchoolLesson = useApp((s) => s.removeSchoolLesson)
   const setEnrollment = useApp((s) => s.setEnrollment)
   const aulas = React.useMemo(() => todasAulas.filter((a) => a.turmaId === id), [todasAulas, id])
-  const [data, setData] = React.useState(hoje)
+  const [data, setData] = React.useState(hojeISO)
   const [editando, setEditando] = React.useState(false)
 
   if (!turma)

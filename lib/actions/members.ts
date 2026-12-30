@@ -33,9 +33,11 @@ function toRow({ endereco, congregacao: _c, nascimento, dataBatismo, membroDesde
   return {
     ...m,
     ...endereco,
-    nascimento: toDate(nascimento),
+    sexo: m.sexo ?? null,
+    estadoCivil: m.estadoCivil ?? null,
+    nascimento: nascimento ? toDate(nascimento) : null,
     dataBatismo: m.batizado && dataBatismo ? toDate(dataBatismo) : null,
-    membroDesde: toDate(membroDesde),
+    membroDesde: membroDesde ? toDate(membroDesde) : null,
     observacoes: observacoes ?? null,
   }
 }

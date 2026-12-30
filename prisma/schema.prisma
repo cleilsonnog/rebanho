@@ -183,11 +183,12 @@ model Member {
   parentesco     Parentesco?
 
   nome        String
-  sexo        Sexo
-  nascimento  DateTime     @db.Date
+  /// Sexo, nascimento, estado civil e "membro desde" podem faltar na lista da igreja: vazio = não informado.
+  sexo        Sexo?
+  nascimento  DateTime?    @db.Date
   telefone    String       @default("")
   email       String       @default("")
-  estadoCivil EstadoCivil  @default(solteiro)
+  estadoCivil EstadoCivil?
   rua         String       @default("")
   numero      String       @default("")
   bairro      String       @default("")
@@ -201,7 +202,7 @@ model Member {
   status      MemberStatus @default(ativo)
   batizado    Boolean      @default(false)
   dataBatismo DateTime?    @db.Date
-  membroDesde DateTime     @db.Date
+  membroDesde DateTime?    @db.Date
   observacoes String?
   /// Acesso ao portal do membro (/membro), liberado pela secretaria. O login é pelo e-mail do cadastro.
   portal      Boolean      @default(false)

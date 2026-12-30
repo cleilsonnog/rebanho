@@ -15,13 +15,12 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { TODAY, inicioDaSemana, periodoDaSemana } from "@/lib/format"
+import { hojeISO, inicioDaSemana, periodoDaSemana } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { CellStudy } from "@/lib/types"
 import { cellStudySchema } from "@/lib/validations"
 
-const estaSemana = inicioDaSemana(TODAY.toISOString().slice(0, 10))
 
 function EstudoForm({ semana, setSemana, study }: { semana: string; setSemana: (s: string) => void; study?: CellStudy }) {
   const saveCellStudy = useApp((s) => s.saveCellStudy)
@@ -98,6 +97,7 @@ function EstudosPageContent() {
   const studies = useApp((s) => s.cellStudies)
   const removeCellStudy = useApp((s) => s.removeCellStudy)
   const pode = useApp((s) => canWrite(s.me.papel, "estudos"))
+  const estaSemana = inicioDaSemana(hojeISO())
   const [semana, setSemana] = React.useState(estaSemana)
   const study = studies.find((s) => s.semana === semana)
 

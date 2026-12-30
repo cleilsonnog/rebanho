@@ -1,11 +1,22 @@
 import { randomUUID } from "node:crypto"
 
+import { hojeISO } from "./format"
 import type { Prisma } from "./generated/prisma/client"
 import { seedCertificates, seedChurch, seedEvents, seedMembers, seedTransactions, seedVisits } from "./seed"
 
 // Sem "server-only" para que o `prisma/seed.ts` (rodado com tsx) também use estas funções.
 
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`)
+
+/** Os dados de exemplo foram escritos como se hoje fosse este dia. */
+const REFERENCIA = "2026-10-24"
+const SEMANA = 7 * 86_400_000
+
+/** Leva uma data do exemplo para perto de hoje, em semanas inteiras (o culto de domingo continua no domingo). */
+const recente = (iso: string) => {
+  const semanas = Math.floor((date(hojeISO()).getTime() - date(REFERENCIA).getTime()) / SEMANA)
+  return new Date(date(iso).getTime() + Math.max(0, semanas) * SEMANA)
+}
 
 /** Apaga famílias, escolas, estudos, células, membros, visitas, lançamentos, eventos, certificados e congregações da igreja. */
 export async function clearChurchData(tx: Prisma.TransactionClient, churchId: string) {
@@ -43,7 +54,7 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
       congregationId: congId.get(congregacao),
       nascimento: date(nascimento),
       dataBatismo: dataBatismo ? date(dataBatismo) : null,
-      membroDesde: date(membroDesde),
+      membroDesde: recente(membroDesde),
     })),
   })
 
@@ -52,8 +63,8 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
       ...v,
       churchId,
       memberId: memberId.get(membroId)!,
-      data: date(data),
-      proximaVisita: proximaVisita ? date(proximaVisita) : null,
+      data: recente(data),
+      proximaVisita: proximaVisita ? recente(proximaVisita) : null,
     })),
   })
 
@@ -62,12 +73,12 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
       ...t,
       churchId,
       memberId: membroId && memberId.get(membroId),
-      data: date(data),
+      data: recente(data),
     })),
   })
 
   await tx.event.createMany({
-    data: seedEvents.map(({ id: _id, data, ...e }) => ({ ...e, churchId, data: date(data) })),
+    data: seedEvents.map(({ id: _id, data, ...e }) => ({ ...e, churchId, data: recente(data) })),
   })
 
   await tx.certificate.createMany({
@@ -75,14 +86,14 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
       ...c,
       churchId,
       memberId: memberId.get(membroId)!,
-      emitidoEm: date(emitidoEm),
+      emitidoEm: recente(emitidoEm),
     })),
   })
 
   await insertDemoCells(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoSchools(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoFamilies(tx, churchId, (id) => memberId.get(id)!)
-  await tx.cellStudy.createMany({ data: ESTUDOS.map(({ semana, ...e }) => ({ ...e, churchId, semana: date(semana) })) })
+  await tx.cellStudy.createMany({ data: ESTUDOS.map(({ semana, ...e }) => ({ ...e, churchId, semana: recente(semana) })) })
 }
 
 const ESTUDOS = [
@@ -186,8 +197,8 @@ async function insertDemoCells(tx: Prisma.TransactionClient, churchId: string, n
     })
     await tx.member.updateMany({ where: { churchId, id: { in: membros.map(novoId) } }, data: { cellId: cell.id } })
 
-    // Últimas quatro semanas até 24/10/2026, no dia da semana da célula.
-    const ref = date("2026-10-24")
+    // As quatro últimas semanas, no dia da semana da célula.
+    const ref = recente(REFERENCIA)
     const ultima = new Date(ref.getTime() - ((ref.getUTCDay() - c.diaSemana + 7) % 7) * 86_400_000)
     for (let s = 0; s < 4; s++) {
       const meeting = await tx.cellMeeting.create({
@@ -214,11 +225,11 @@ async function insertDemoCells(tx: Prisma.TransactionClient, churchId: string, n
 type Matricula = { situacao?: "concluido" | "desistiu"; concluidoEm?: Date }
 const cursando = (): Matricula => ({})
 
-const dias = (inicio: string, n: number) => Array.from({ length: n }, (_, i) => new Date(date(inicio).getTime() + i * 7 * 86_400_000))
+const dias = (inicio: string, n: number) => Array.from({ length: n }, (_, i) => new Date(recente(inicio).getTime() + i * 7 * 86_400_000))
 
 /**
  * Escola de Batismo (uma turma encerrada e uma em andamento) e Escola de Discípulos, com aulas semanais
- * até 24/10/2026 e quase todos presentes.
+ * até agora e quase todos presentes.
  */
 async function insertDemoSchools(tx: Prisma.TransactionClient, churchId: string, novoId: (seedId: string) => string) {
   const ativos = seedMembers.filter((m) => m.status === "ativo")
@@ -229,7 +240,7 @@ async function insertDemoSchools(tx: Prisma.TransactionClient, churchId: string,
   const turmas = [
     {
       escola: { nome: "Escola de Batismo", descricao: "Oito aulas para quem deseja ser batizado nas águas: fé, arrependimento, batismo e vida na igreja." },
-      nome: "Agosto/2026",
+      nome: "1ª turma",
       inicio: "2026-08-02",
       horario: "Domingos, 9h",
       local: "Sala 2 do templo",
@@ -237,11 +248,11 @@ async function insertDemoSchools(tx: Prisma.TransactionClient, churchId: string,
       alunos: naoBatizados.slice(0, 6),
       aulas: dias("2026-08-02", 8),
       // Cinco concluíram; o último desistiu.
-      situacao: (i: number): Matricula => (i < 5 ? { situacao: "concluido", concluidoEm: date("2026-09-20") } : { situacao: "desistiu" }),
+      situacao: (i: number): Matricula => (i < 5 ? { situacao: "concluido", concluidoEm: recente("2026-09-20") } : { situacao: "desistiu" }),
     },
     {
       escola: { nome: "Escola de Batismo" },
-      nome: "Outubro/2026",
+      nome: "2ª turma",
       inicio: "2026-10-04",
       horario: "Domingos, 9h",
       local: "Sala 2 do templo",
@@ -252,7 +263,7 @@ async function insertDemoSchools(tx: Prisma.TransactionClient, churchId: string,
     },
     {
       escola: { nome: "Escola de Discípulos", descricao: "Fundamentos da vida cristã para novos convertidos e membros recém-chegados." },
-      nome: "Turma 2026",
+      nome: "Turma de quarta",
       inicio: "2026-08-05",
       horario: "Quartas, 20h",
       local: "Sala 1 do templo",
@@ -272,7 +283,7 @@ async function insertDemoSchools(tx: Prisma.TransactionClient, churchId: string,
         churchId,
         schoolId: escolas.get(t.escola.nome)!,
         nome: t.nome,
-        inicio: date(t.inicio),
+        inicio: recente(t.inicio),
         horario: t.horario,
         local: t.local,
         teachers: { create: { memberId: novoId(t.professor.id) } },

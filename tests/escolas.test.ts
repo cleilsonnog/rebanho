@@ -31,8 +31,8 @@ beforeAll(async () => {
   igreja = await criarIgreja("Escolas")
   outra = await criarIgreja("Escolas outra")
   secretaria = await criarUsuario(igreja.id, "secretaria")
-  batismo = await turmaDemo("Outubro/2026")
-  discipulos = await turmaDemo("Turma 2026")
+  batismo = await turmaDemo("2ª turma")
+  discipulos = await turmaDemo("Turma de quarta")
 })
 
 afterAll(apagarIgrejasDeTeste)

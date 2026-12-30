@@ -70,7 +70,7 @@ export default async function VerificarPage({ params }: { params: Promise<{ id: 
               <dl className="mt-6 grid grid-cols-2 gap-3 text-left text-sm">
                 <div><dt className="text-xs text-muted-foreground">Cargo</dt><dd>{m.cargo}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Congregação</dt><dd>{m.congregation?.nome ?? "—"}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Membro desde</dt><dd>{formatDate(m.membroDesde.toISOString().slice(0, 10))}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Membro desde</dt><dd>{formatDate(m.membroDesde?.toISOString().slice(0, 10))}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Código</dt><dd className="font-mono">#{m.id.slice(0, 8).toUpperCase()}</dd></div>
               </dl>
             </>

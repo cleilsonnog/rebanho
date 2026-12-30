@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { notify } from "@/hooks/use-form-action"
-import { formatDate } from "@/lib/format"
+import { formatDate, hojeISO } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { School } from "@/lib/types"
@@ -30,9 +30,9 @@ export default function EscolasPage() {
   const [turmaForm, setTurmaForm] = React.useState<{ open: boolean; escolaId?: string }>({ open: false })
 
   const cursando = turmas.reduce((a, t) => a + t.alunos.filter((x) => x.situacao === "cursando").length, 0)
-  const ano = new Date().getFullYear().toString()
+  const ano = hojeISO().slice(0, 4)
   const concluiramAno = turmas.reduce((a, t) => a + t.alunos.filter((x) => x.concluidoEm?.startsWith(ano)).length, 0)
-  const mes = new Date().toISOString().slice(0, 7)
+  const mes = hojeISO().slice(0, 7)
   const aulasMes = aulas.filter((a) => a.data.startsWith(mes)).length
 
   async function excluir(s: School) {

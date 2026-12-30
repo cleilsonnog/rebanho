@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { TODAY, formatDate } from "@/lib/format"
+import { formatDate, hojeISO } from "@/lib/format"
 import { TIPOS_CERTIFICADO } from "@/lib/seed"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
@@ -44,7 +44,7 @@ function CertificadosContent() {
   const [tipo, setTipo] = React.useState<string>(() => TIPOS_CERTIFICADO.find((t) => t === params.get("tipo")) ?? TIPOS_CERTIFICADO[0])
   const [estilo, setEstilo] = React.useState<CertificateStyle>("classico")
   const [detalhe, setDetalhe] = React.useState(params.get("detalhe") ?? "")
-  const [data, setData] = React.useState(TODAY.toISOString().slice(0, 10))
+  const [data, setData] = React.useState(hojeISO())
   const [q, setQ] = React.useState("")
   const [selected, setSelected] = React.useState<string[]>(() =>
     (params.get("membros") ?? params.get("membro") ?? "").split(",").filter(Boolean)

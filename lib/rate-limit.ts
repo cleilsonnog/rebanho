@@ -13,8 +13,8 @@ export const LIMITES = {
   escrita: { max: 60, segundos: 60 },
   /** Convites da equipe, por igreja (dá para convidar todos os líderes de célula de uma vez). */
   convite: { max: 60, segundos: 3600 },
-  /** Importação de planilha (até 1000 linhas cada), por usuário. */
-  importacao: { max: 10, segundos: 3600 },
+  /** Importação de planilha, por usuário (a tela manda até 500 pessoas por vez). */
+  importacao: { max: 20, segundos: 3600 },
   /** Apagar tudo e carregar dados de exemplo, por igreja. */
   demo: { max: 3, segundos: 3600 },
   /** Busca da posição de um endereço no mapa (serviços grátis com uso justo), por igreja. */

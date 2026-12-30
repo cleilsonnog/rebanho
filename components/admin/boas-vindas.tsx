@@ -18,7 +18,7 @@ Seja bem-vindo(a) ao Cada Ovelha. Vi que a ${igreja} acabou de se cadastrar e qu
 
 Três passos para o primeiro dia:
 1. Em Configurações, complete o endereço e a logo da igreja.
-2. Em Importar, traga a lista de membros que vocês já têm em planilha, ou cadastre os primeiros à mão.
+2. Em Importar, traga a lista de membros que vocês já têm em planilha (Excel ou CSV), ou cadastre os primeiros à mão.
 3. Em Configurações > Usuários e acesso, convide a secretaria e o pastor.
 
 O sistema é grátis até 100 membros ativos, com todas as funções.

@@ -19,7 +19,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { TODAY, cellSchedule, formatDate, inicioDaSemana, whatsappLink } from "@/lib/format"
+import { cellSchedule, formatDate, hojeISO, inicioDaSemana, whatsappLink } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { Cell, CellMeeting, CellVisitor, Member } from "@/lib/types"
@@ -30,13 +30,12 @@ const CellsMap = dynamic(() => import("@/components/app/cells-map"), {
   loading: () => <div className="flex h-full items-center justify-center text-muted-foreground"><Loader2 className="animate-spin" /></div>,
 })
 
-const hoje = TODAY.toISOString().slice(0, 10)
 const dia = 86_400_000
 
 /** Data da reunião desta semana (o último dia da célula até hoje), para já abrir na reunião certa. */
 function ultimaReuniao(c: Cell) {
-  if (c.diaSemana === undefined) return hoje
-  const ref = new Date(`${hoje}T00:00:00Z`)
+  if (c.diaSemana === undefined) return hojeISO()
+  const ref = new Date(`${hojeISO()}T00:00:00Z`)
   return new Date(ref.getTime() - ((ref.getUTCDay() - c.diaSemana + 7) % 7) * dia).toISOString().slice(0, 10)
 }
 
@@ -107,7 +106,7 @@ function ReuniaoForm({
           </div>
           <Field className="w-44">
             <FieldLabel htmlFor="r-data">Data</FieldLabel>
-            <Input {...invalid("data")} id="r-data" type="date" max={hoje} value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
+            <Input {...invalid("data")} id="r-data" type="date" max={hojeISO()} value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
             <FieldError>{errors.data}</FieldError>
           </Field>
         </CardHeader>
@@ -221,7 +220,7 @@ function CelulaPageContent() {
   const podeCelula = useApp((s) => canWrite(s.me.papel, "celulas"))
   const podeReuniao = useApp((s) => canWrite(s.me.papel, "reunioes"))
   const [editando, setEditando] = React.useState(false)
-  const [data, setData] = React.useState(() => (cell ? ultimaReuniao(cell) : hoje))
+  const [data, setData] = React.useState(() => (cell ? ultimaReuniao(cell) : hojeISO()))
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
   const meetings = React.useMemo(() => allMeetings.filter((r) => r.celulaId === id), [allMeetings, id])
 

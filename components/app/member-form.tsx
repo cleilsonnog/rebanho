@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useFormAction } from "@/hooks/use-form-action"
-import { STATUS_LABEL, TODAY } from "@/lib/format"
+import { ESTADO_CIVIL_LABEL, STATUS_LABEL, hojeISO } from "@/lib/format"
 import { CARGOS, MINISTERIOS } from "@/lib/seed"
 import { canWrite } from "@/lib/permissions"
 import { useApp, useCongregacoesPermitidas } from "@/lib/store"
@@ -22,13 +22,13 @@ import { memberSchema } from "@/lib/validations"
 
 type Draft = Omit<Member, "id">
 
+const NAO_INFORMADO = "nao-informado"
+
 const empty = (congregacao: string, cidade: string, uf: string): Draft => ({
   nome: "",
-  sexo: "F",
   nascimento: "",
   telefone: "",
   email: "",
-  estadoCivil: "solteiro",
   endereco: { rua: "", numero: "", bairro: "", cidade, uf, cep: "" },
   lat: 0,
   lng: 0,
@@ -37,7 +37,7 @@ const empty = (congregacao: string, cidade: string, uf: string): Draft => ({
   ministerios: [],
   status: "ativo",
   batizado: false,
-  membroDesde: TODAY.toISOString().slice(0, 10),
+  membroDesde: hojeISO(),
 })
 
 export function MemberForm({ member }: { member?: Member }) {
@@ -99,14 +99,15 @@ export function MemberForm({ member }: { member?: Member }) {
               </Field>
               <Field>
                 <FieldLabel htmlFor="nasc">Data de nascimento</FieldLabel>
-                <Input {...invalid("nascimento")} id="nasc" type="date" required value={d.nascimento} onChange={(e) => set("nascimento", e.target.value)} />
+                <Input {...invalid("nascimento")} id="nasc" type="date" value={d.nascimento ?? ""} onChange={(e) => set("nascimento", e.target.value)} />
                 <FieldError>{errors["nascimento"]}</FieldError>
               </Field>
               <Field>
                 <FieldLabel>Sexo</FieldLabel>
-                <Select value={d.sexo} onValueChange={(v) => set("sexo", v as Draft["sexo"])}>
+                <Select value={d.sexo ?? NAO_INFORMADO} onValueChange={(v) => set("sexo", v === NAO_INFORMADO ? undefined : (v as Draft["sexo"]))}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={NAO_INFORMADO}>Não informado</SelectItem>
                     <SelectItem value="F">Feminino</SelectItem>
                     <SelectItem value="M">Masculino</SelectItem>
                   </SelectContent>
@@ -114,7 +115,7 @@ export function MemberForm({ member }: { member?: Member }) {
               </Field>
               <Field>
                 <FieldLabel htmlFor="tel">Telefone / WhatsApp</FieldLabel>
-                <Input {...invalid("telefone")} id="tel" required inputMode="tel" placeholder="(62) 99999-9999" value={d.telefone} onChange={(e) => set("telefone", e.target.value)} />
+                <Input {...invalid("telefone")} id="tel" inputMode="tel" placeholder="(62) 99999-9999" value={d.telefone} onChange={(e) => set("telefone", e.target.value)} />
                 <FieldError>{errors["telefone"]}</FieldError>
               </Field>
               <Field>
@@ -124,13 +125,11 @@ export function MemberForm({ member }: { member?: Member }) {
               </Field>
               <Field>
                 <FieldLabel>Estado civil</FieldLabel>
-                <Select value={d.estadoCivil} onValueChange={(v) => set("estadoCivil", v as Draft["estadoCivil"])}>
+                <Select value={d.estadoCivil ?? NAO_INFORMADO} onValueChange={(v) => set("estadoCivil", v === NAO_INFORMADO ? undefined : (v as Draft["estadoCivil"]))}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="solteiro">Solteiro(a)</SelectItem>
-                    <SelectItem value="casado">Casado(a)</SelectItem>
-                    <SelectItem value="divorciado">Divorciado(a)</SelectItem>
-                    <SelectItem value="viuvo">Viúvo(a)</SelectItem>
+                    <SelectItem value={NAO_INFORMADO}>Não informado</SelectItem>
+                    {Object.entries(ESTADO_CIVIL_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
@@ -217,13 +216,14 @@ export function MemberForm({ member }: { member?: Member }) {
                 <Select value={d.cargo} onValueChange={(v) => set("cargo", v)}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {CARGOS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    {/* A lista importada pode trazer um cargo que não está nas opções. */}
+                    {[...new Set<string>([...CARGOS, d.cargo])].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
               <Field>
                 <FieldLabel htmlFor="desde">Membro desde</FieldLabel>
-                <Input {...invalid("membroDesde")} id="desde" type="date" value={d.membroDesde} onChange={(e) => set("membroDesde", e.target.value)} />
+                <Input {...invalid("membroDesde")} id="desde" type="date" value={d.membroDesde ?? ""} onChange={(e) => set("membroDesde", e.target.value)} />
                 <FieldError>{errors["membroDesde"]}</FieldError>
               </Field>
               <Field orientation="horizontal" className="justify-between">

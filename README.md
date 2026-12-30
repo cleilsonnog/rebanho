@@ -74,7 +74,7 @@ Toda gravação passa por uma Server Action que usa `secureAction` ([lib/action.
 4. **Validação**: a entrada passa pelo esquema Zod. Campos extras são descartados.
 5. **Isolamento**: toda consulta filtra por `churchId` da sessão; referências a membros são conferidas.
 
-Limites específicos: convites (10/hora por igreja), importação de planilha (10/hora por usuário), carregar dados
+Limites específicos: convites (10/hora por igreja), importação de planilha (20/hora por usuário), carregar dados
 de exemplo (3/hora por igreja) e a página pública da carteirinha (30/min por IP). Os contadores ficam na tabela
 `RateLimit` do Postgres, que funciona com vários servidores; o login e a senha já são protegidos pelo Clerk.
 

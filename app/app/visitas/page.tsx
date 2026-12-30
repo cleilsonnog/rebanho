@@ -19,14 +19,13 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { TODAY, formatDate, parseISO } from "@/lib/format"
+import { dataDeHoje, formatDate, hojeISO, parseISO } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { MOTIVOS_VISITA } from "@/lib/seed"
 import { useApp } from "@/lib/store"
 import { visitSchema } from "@/lib/validations"
 
 const RESPONSAVEIS = ["Pr. Samuel Rocha", "Pra. Débora Rocha", "Pb. André Lima", "Ev. Paulo Mendes"]
-const hoje = TODAY.toISOString().slice(0, 10)
 
 function NovaVisitaDialog({ open, onOpenChange, membroInicial }: { open: boolean; onOpenChange: (o: boolean) => void; membroInicial?: string }) {
   const addVisit = useApp((s) => s.addVisit)
@@ -69,7 +68,7 @@ function NovaVisitaDialog({ open, onOpenChange, membroInicial }: { open: boolean
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="data">Data</FieldLabel>
-                <Input {...invalid("data")} id="data" name="data" type="date" defaultValue={hoje} max={hoje} required />
+                <Input {...invalid("data")} id="data" name="data" type="date" defaultValue={hojeISO()} max={hojeISO()} required />
                 <FieldError>{errors.data}</FieldError>
               </Field>
               <Field>
@@ -94,7 +93,7 @@ function NovaVisitaDialog({ open, onOpenChange, membroInicial }: { open: boolean
             </Field>
             <Field>
               <FieldLabel htmlFor="proxima">Próxima visita (opcional)</FieldLabel>
-              <Input {...invalid("proximaVisita")} id="proxima" name="proxima" type="date" min={hoje} />
+              <Input {...invalid("proximaVisita")} id="proxima" name="proxima" type="date" min={hojeISO()} />
               <FieldError>{errors.proximaVisita}</FieldError>
             </Field>
           </FieldGroup>
@@ -118,10 +117,10 @@ function VisitasContent() {
   const pode = useApp((s) => canWrite(s.me.papel, "visitas"))
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
 
-  const mes = hoje.slice(0, 7)
+  const mes = hojeISO().slice(0, 7)
   const doMes = visits.filter((v) => v.data.startsWith(mes)).length
-  const agendadas = visits.filter((v) => v.proximaVisita && v.proximaVisita >= hoje).sort((a, b) => a.proximaVisita!.localeCompare(b.proximaVisita!))
-  const visitados = new Set(visits.filter((v) => (TODAY.getTime() - parseISO(v.data).getTime()) / 86_400_000 <= 60).map((v) => v.membroId))
+  const agendadas = visits.filter((v) => v.proximaVisita && v.proximaVisita >= hojeISO()).sort((a, b) => a.proximaVisita!.localeCompare(b.proximaVisita!))
+  const visitados = new Set(visits.filter((v) => (dataDeHoje().getTime() - parseISO(v.data).getTime()) / 86_400_000 <= 60).map((v) => v.membroId))
   const afastadosSemVisita = members.filter((m) => m.status === "afastado" && !visitados.has(m.id)).length
   const lista = visits.filter((v) => resp === "todos" || v.responsavel === resp)
 

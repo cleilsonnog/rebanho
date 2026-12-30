@@ -66,11 +66,12 @@ export const enderecoSchema = z.object({
 export const memberSchema = z
   .object({
     nome: obrigatorio(120, "Nome").min(2, "Informe o nome completo"),
-    sexo: z.enum(["M", "F"], "Escolha o sexo"),
-    nascimento: data.refine((v) => v >= "1900-01-01" && v <= hoje(), "Data de nascimento fora do intervalo"),
+    // Sexo, nascimento, estado civil e "membro desde" podem ficar vazios: a lista da igreja nem sempre tem.
+    sexo: z.enum(["M", "F"], "Escolha o sexo").optional(),
+    nascimento: dataOpcional.refine((v) => !v || (v >= "1900-01-01" && v <= hoje()), "Data de nascimento fora do intervalo"),
     telefone,
     email,
-    estadoCivil: z.enum(["solteiro", "casado", "divorciado", "viuvo"], "Estado civil inválido"),
+    estadoCivil: z.enum(["solteiro", "casado", "divorciado", "viuvo"], "Estado civil inválido").optional(),
     endereco: enderecoSchema,
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
@@ -80,10 +81,10 @@ export const memberSchema = z
     status: z.enum(["ativo", "afastado", "visitante", "transferido"], "Situação inválida"),
     batizado: z.boolean(),
     dataBatismo: dataOpcional,
-    membroDesde: data.refine((v) => v <= hoje(), "A data não pode estar no futuro"),
+    membroDesde: dataOpcional.refine((v) => !v || v <= hoje(), "A data não pode estar no futuro"),
     observacoes: opcional(2000),
   })
-  .refine((m) => !m.dataBatismo || m.dataBatismo >= m.nascimento, {
+  .refine((m) => !m.dataBatismo || !m.nascimento || m.dataBatismo >= m.nascimento, {
     path: ["dataBatismo"],
     message: "O batismo não pode ser antes do nascimento",
   })
