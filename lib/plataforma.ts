@@ -27,7 +27,13 @@ const chaveNome = (nome: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
 
+/** Começo do registro das boas-vindas em PlatformLog; é por ele que a lista sabe quem já recebeu. */
+export const BOAS_VINDAS = "Boas-vindas"
+
 export async function listarIgrejas() {
+  const saudadas = new Set(
+    (await db.platformLog.findMany({ where: { acao: { startsWith: BOAS_VINDAS } }, select: { churchId: true }, distinct: ["churchId"] })).map((l) => l.churchId)
+  )
   const ativos = new Map(
     (await db.member.groupBy({ by: ["churchId"], where: { status: "ativo" }, _count: true })).map((g) => [g.churchId, g._count])
   )
@@ -45,6 +51,8 @@ export async function listarIgrejas() {
     nome: i.nome,
     cidade: [i.cidade, i.uf.trim()].filter(Boolean).join("/"),
     cnpj: i.cnpj,
+    telefone: i.telefone,
+    saudada: saudadas.has(i.id),
     criadaEm: i.createdAt.toISOString(),
     membros: i._count.members,
     ativos: ativos.get(i.id) ?? 0,

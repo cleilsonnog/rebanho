@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { updateChurch } from "@/lib/actions/church"
-import { apagarIgreja, bloquearIgreja, desbloquearIgreja } from "@/lib/actions/plataforma"
+import { apagarIgreja, bloquearIgreja, desbloquearIgreja, registrarBoasVindas } from "@/lib/actions/plataforma"
 import { sessaoDaEquipe } from "@/lib/church"
 import { db } from "@/lib/db"
 import type { Church } from "@/lib/generated/prisma/client"
@@ -56,6 +56,7 @@ describe("quem é dono", () => {
     entrarComo(`intruso-${marca}@x.teste`)
     expect(await bloquearIgreja({ churchId: a.id, motivo: "teste" })).toEqual(NAO_DONO)
     expect(await desbloquearIgreja(a.id)).toEqual(NAO_DONO)
+    expect(await registrarBoasVindas({ churchId: a.id, canal: "email" })).toEqual(NAO_DONO)
     expect(await apagarIgreja({ churchId: a.id, confirmacao: a.nome })).toEqual(NAO_DONO)
     expect(await db.church.findUnique({ where: { id: a.id } })).toMatchObject({ bloqueada: false })
   })
@@ -94,6 +95,15 @@ describe("bloquear e apagar", () => {
     expect(log.map((l) => l.acao)).toEqual(["Bloqueou (cadastro duplicado)", "Desbloqueou", "Apagou a igreja e todos os dados dela"])
     expect(log.every((l) => l.adminEmail === DONO)).toBe(true)
     await db.platformLog.deleteMany({ where: { churchId: { in: [a.id, b.id] } } })
+  })
+
+  it("boas-vindas ficam registradas e aparecem na lista", async () => {
+    const c = await db.church.create({ data: { nome: `${PREFIXO}Boas-vindas` } })
+    const naLista = async () => (await listarIgrejas()).find((i) => i.id === c.id)?.saudada
+    expect(await naLista()).toBe(false)
+    expect((await registrarBoasVindas({ churchId: c.id, canal: "whatsapp" })).ok).toBe(true)
+    expect(await naLista()).toBe(true)
+    await db.platformLog.deleteMany({ where: { churchId: c.id } })
   })
 
   it("a lista marca nomes repetidos (sem acento e maiúsculas) como possível clone", async () => {

@@ -6,13 +6,14 @@ import type { ActionResult } from "../action"
 import { ActionError } from "../church"
 import { db } from "../db"
 import { planoPorId } from "../planos"
-import { donoDaPlataforma } from "../plataforma"
+import { BOAS_VINDAS, donoDaPlataforma } from "../plataforma"
 import { idSchema } from "../validations"
 
 // Ações do painel do dono da plataforma (/admin). Cada uma confere se a conta é dona (lib/plataforma.ts) e fica
 // registrada em PlatformLog, que sobrevive à igreja apagada.
 
 const bloquearSchema = z.object({ churchId: idSchema, motivo: z.string().trim().min(3, "Diga o motivo").max(300) })
+const boasVindasSchema = z.object({ churchId: idSchema, canal: z.enum(["email", "whatsapp", "copia"]) })
 const planoSchema = z.object({
   churchId: idSchema,
   plano: z.enum(["semente", "broto", "arvore", "floresta"]),
@@ -61,6 +62,17 @@ export async function desbloquearIgreja(churchId: string) {
       db.church.update({ where: { id: c.id }, data: { bloqueada: false, bloqueioMotivo: null } }),
       db.platformLog.create({ data: { adminEmail: email, acao: "Desbloqueou", churchId: c.id, churchNome: c.nome } }),
     ])
+  })
+}
+
+/** Anota que o dono abriu a mensagem de boas-vindas. O envio é feito por ele, no e-mail ou WhatsApp dele. */
+export async function registrarBoasVindas(input: z.input<typeof boasVindasSchema>) {
+  return comoDono(async (email) => {
+    const r = boasVindasSchema.safeParse(input)
+    if (!r.success) throw new ActionError("Dados inválidos.")
+    const c = await igreja(r.data.churchId)
+    const canal = { email: "por e-mail", whatsapp: "pelo WhatsApp", copia: "(texto copiado)" }[r.data.canal]
+    await db.platformLog.create({ data: { adminEmail: email, acao: `${BOAS_VINDAS} ${canal}`, churchId: c.id, churchNome: c.nome } })
   })
 }
 

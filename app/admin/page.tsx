@@ -4,6 +4,7 @@ import { Building2, CalendarClock, Copy, ShieldCheck, Users } from "lucide-react
 
 import { Logo } from "@/components/brand"
 import { AcoesIgreja } from "@/components/admin/acoes-igreja"
+import { BoasVindas } from "@/components/admin/boas-vindas"
 import { StatCard } from "@/components/app/page-header"
 import { SairButton } from "@/components/portal/portal-client"
 import { Badge } from "@/components/ui/badge"
@@ -96,7 +97,12 @@ export default async function PlataformaPage() {
                   </p>
                 </TableCell>
                 <TableCell className="hidden text-sm lg:table-cell">{formatDate(i.criadaEm.slice(0, 10))}</TableCell>
-                <TableCell className="pr-4"><AcoesIgreja id={i.id} nome={i.nome} bloqueada={i.bloqueada} plano={i.plano} /></TableCell>
+                <TableCell className="pr-4">
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {i.admins[0] && !i.bloqueada && <BoasVindas id={i.id} nome={i.nome} admin={i.admins[0]} telefone={i.telefone} enviada={i.saudada} />}
+                    <AcoesIgreja id={i.id} nome={i.nome} bloqueada={i.bloqueada} plano={i.plano} />
+                  </div>
+                </TableCell>
               </TableRow>
               )
             })}

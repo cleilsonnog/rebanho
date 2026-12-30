@@ -109,8 +109,9 @@ export default function PrivacidadePage() {
 
       <Secao titulo="Controle da plataforma">
         <p>
-          Para segurança e suporte, a equipe do Cada Ovelha vê a lista de igrejas cadastradas, com nome, cidade, CNPJ, nome e
-          e-mail do administrador e a quantidade de membros, sem abrir os cadastros dos membros. Ela pode bloquear ou apagar
+          Para segurança e suporte, a equipe do Cada Ovelha vê a lista de igrejas cadastradas, com nome, cidade, CNPJ, telefone, nome
+          e e-mail do administrador e a quantidade de membros, sem abrir os cadastros dos membros. Ela pode usar esse contato para
+          dar boas-vindas e ajudar no uso do sistema. Ela pode bloquear ou apagar
           uma igreja cadastrada indevidamente (por exemplo, por outra pessoa usando o nome de uma igreja), e cada uma dessas
           ações fica registrada. Quando uma igreja se cadastra, a equipe recebe um aviso pelo Telegram só com o nome dela. O CNPJ de uma igreja só pode ser usado uma vez no Cada Ovelha.
         </p>
