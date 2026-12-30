@@ -34,6 +34,8 @@ vi.mock("next/navigation", () => ({
   },
 }))
 vi.mock("@/lib/login", () => ({ contaLogada: async () => conta }))
+const { avisarDono } = vi.hoisted(() => ({ avisarDono: vi.fn() }))
+vi.mock("@/lib/telegram", () => ({ avisarDono }))
 
 const abrir = (id: string, busca = "") => entrada(new Request(`http://localhost/i/${id}${busca}`), { params: Promise.resolve({ id }) })
 
@@ -105,12 +107,14 @@ describe("logo no cadastro da igreja", () => {
     await expect(cadastrar(undefined, form("Marca com logo", png))).rejects.toThrow(/^REDIRECT \/app$/)
     const c = await db.church.findFirstOrThrow({ where: { nome: `${PREFIXO}Marca com logo` }, include: { logo: true } })
     expect(c.logo?.tipo).toBe("image/png")
+    expect(avisarDono).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(c.nome))
     expect(await marcaDoAparelho()).toEqual({ nome: c.nome, logoUrl: expect.stringContaining(`/logo/${c.id}?v=`) })
   })
 
   it("imagem inválida é recusada sem criar a igreja", async () => {
     const svg = new File(["<svg/>"], "x.svg", { type: "image/svg+xml" })
     expect(await cadastrar(undefined, form("Marca svg", svg))).toEqual({ error: "Use uma imagem PNG, JPG ou WebP" })
+    expect(avisarDono).not.toHaveBeenCalled()
     expect(await db.church.count({ where: { nome: `${PREFIXO}Marca svg` } })).toBe(0)
   })
 })

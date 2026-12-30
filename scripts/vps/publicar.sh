@@ -35,7 +35,7 @@ fi
 if [ "$MODO" = --env ]; then
   # .env.vps fica só neste computador (o Git ignora). Nasce do .env, sem as variáveis de teste.
   if [ ! -f .env.vps ]; then
-    (umask 077; grep -E '^(DATABASE_URL|DIRECT_URL|NEXT_PUBLIC_CLERK_[A-Z_]+|CLERK_SECRET_KEY|NEON_API_KEY|NEON_PROJECT_ID|CRON_SECRET|PLATFORM_ADMIN_EMAILS|CONTATO_WHATSAPP|PIX_APOIO)=' .env > .env.vps)
+    (umask 077; grep -E '^(DATABASE_URL|DIRECT_URL|NEXT_PUBLIC_CLERK_[A-Z_]+|CLERK_SECRET_KEY|NEON_API_KEY|NEON_PROJECT_ID|CRON_SECRET|PLATFORM_ADMIN_EMAILS|CONTATO_WHATSAPP|PIX_APOIO|TELEGRAM_BOT_TOKEN|TELEGRAM_CHAT_ID)=' .env > .env.vps)
     echo "→ Criei o .env.vps a partir do .env"
   fi
   for v in DATABASE_URL NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY CLERK_SECRET_KEY CRON_SECRET; do

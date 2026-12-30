@@ -10,6 +10,7 @@ import { contaLogada } from "../login"
 import { gravarLogo, logoSchema } from "../logo"
 import { lembrarMarca } from "../marca"
 import { limitar } from "../rate-limit"
+import { avisarDono } from "../telegram"
 import { idSchema, newChurchSchema } from "../validations"
 
 // Tela /igreja: abrir uma das igrejas da conta ou cadastrar uma nova. Rodam antes de haver igreja na sessão,
@@ -59,6 +60,8 @@ export async function criarIgreja(_: { error?: string } | undefined, form: FormD
   }
   // A igreja já existe: se a logo falhar, o cadastro segue e ela pode ser enviada em Configurações.
   if (logo) await gravarLogo(churchId, logo.data).catch((e) => console.error("[criarIgreja] logo", e))
+  // Só o nome da igreja; o resto fica no painel do dono.
+  await avisarDono(`🐑 Nova igreja no Cada Ovelha: ${nome.data.nome}\nVeja em https://cadaovelha.com.br/admin`)
   await abrir(churchId)
   redirect("/app")
 }

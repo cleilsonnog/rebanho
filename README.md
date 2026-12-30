@@ -1,7 +1,8 @@
 # Cada Ovelha
 
 SaaS de gestão de membros para igrejas: landing page e painel com membros, visitas pastorais,
-aniversariantes, mapa, carteirinhas, certificados, financeiro, agenda e WhatsApp.
+aniversariantes, mapa, carteirinhas, certificados, financeiro, agenda, células, escolas e
+portal do membro. No ar em https://cadaovelha.com.br, numa VPS (`scripts/vps/`).
 
 **Stack:** Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4, shadcn/ui (Radix),
 Clerk (só o login), Prisma 7 + PostgreSQL no Neon, Zod, Recharts, Leaflet e Zustand.
@@ -19,7 +20,7 @@ npm run db:seed             # opcional: igreja de exemplo com membros
 npm run dev                 # http://localhost:3000
 ```
 
-O Clerk faz só o login (e-mail com código, senha ou Google). As **Organizations** do Clerk não são usadas: a
+O Clerk faz só o login (e-mail com código ou Google, sem senha). As **Organizations** do Clerk não são usadas: a
 igreja e a equipe ficam no banco (`Church` e `ChurchUser`), sem o limite de 20 pessoas por organização e de 100
 organizações do Clerk. Podem ficar desligadas no painel do Clerk.
 
@@ -83,10 +84,12 @@ Dados que a função não pode ver (ex.: financeiro para a secretaria) não são
 | Função | Pode alterar |
 | --- | --- |
 | Administrador | Tudo, inclusive usuários, dados da igreja e WhatsApp |
-| Secretaria | Membros, visitas, certificados e agenda |
-| Pastor(a) | Membros, visitas e agenda |
+| Secretaria | Membros, visitas, certificados, agenda, células e escolas (igreja toda ou só uma filial) |
+| Pastor(a) | Membros, visitas, agenda, reuniões de célula e estudo da semana (igreja toda ou só uma filial) |
 | Tesouraria | Financeiro (é a única, além do admin, que vê o financeiro) |
-| Líder de ministério | Agenda |
+| Líder de célula | Agenda e reuniões das células que lidera |
+
+Qualquer função lança a presença das turmas em que é professor. O que vale está em [lib/permissions.ts](lib/permissions.ts).
 
 A função fica no banco, e não nos papéis do Clerk, porque papéis customizados do Clerk são pagos em produção.
 Quem cria a igreja vira administrador; convidados entram com a função escolhida no convite.
