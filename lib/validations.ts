@@ -89,8 +89,20 @@ export const memberSchema = z
     message: "O batismo não pode ser antes do nascimento",
   })
 
+export const PARENTESCOS = ["responsavel", "conjuge", "filho", "outro"] as const
+
+/** Uma pessoa da planilha: o cadastro e, se vierem, a família (mesma `chave` = mesma família) e o nome da célula. */
+export const importMemberSchema = memberSchema.and(
+  z.object({
+    familia: z
+      .object({ chave: obrigatorio(100, "Família"), nome: obrigatorio(80, "Nome da família"), parentesco: z.enum(PARENTESCOS, "Escolha o parentesco") })
+      .optional(),
+    celula: obrigatorio(60, "Nome da célula").optional(),
+  })
+)
+
 export const importMembersSchema = z
-  .array(memberSchema)
+  .array(importMemberSchema)
   .min(1, "Nenhuma pessoa para importar")
   .max(1000, "Importe no máximo 1000 pessoas por vez")
 
@@ -192,8 +204,6 @@ export const schoolClassSchema = z.object({
   professores: membroIds(5, "Escolha no máximo 5 professores").refine((p) => p.length > 0, "Escolha ao menos um professor"),
   alunos: membroIds(300, "Alunos demais numa turma"),
 })
-
-export const PARENTESCOS = ["responsavel", "conjuge", "filho", "outro"] as const
 
 export const familySchema = z.object({
   nome: obrigatorio(80, "Nome da família"),
@@ -311,6 +321,7 @@ export const updateUserSchema = z
 export const idSchema = id
 
 export type MemberInput = z.input<typeof memberSchema>
+export type ImportInput = z.input<typeof importMemberSchema>
 export type FieldErrors = Record<string, string>
 
 /** Converte os erros do Zod em `{ "endereco.cep": "CEP inválido" }`, um por campo. */

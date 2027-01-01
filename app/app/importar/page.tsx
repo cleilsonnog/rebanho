@@ -15,12 +15,12 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { STATUS_LABEL, formatDate } from "@/lib/format"
-import { CAMPOS, acharCabecalho, detectarColunas, emLotes, lerTelefones, marcarRepetidos, montarPessoas, semDDD, type Mapa, type Pessoa } from "@/lib/importacao"
+import { PARENTESCO_LABEL, STATUS_LABEL, formatDate } from "@/lib/format"
+import { CAMPOS, acharCabecalho, chaveCelula, contarFamilias, detectarColunas, emLotes, lerTelefones, marcarRepetidos, montarPessoas, semDDD, type Mapa, type Pessoa } from "@/lib/importacao"
 import { canWrite } from "@/lib/permissions"
 import { PlanilhaInvalida, lerPlanilha } from "@/lib/planilha"
 import { DIAS_TOLERANCIA } from "@/lib/planos"
-import { CARGOS } from "@/lib/seed"
+import { CARGOS, MINISTERIOS } from "@/lib/seed"
 import { useApp, useCongregacoesPermitidas, usePlano } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -101,11 +101,17 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
   const addMembers = useApp((s) => s.addMembers)
   const members = useApp((s) => s.members)
   const church = useApp((s) => s.church)
+  const cells = useApp((s) => s.cells)
+  /** Quem não monta célula (o pastor) importa as pessoas sem ela. */
+  const comCelulas = useApp((s) => canWrite(s.me.papel, "celulas"))
   const plano = usePlano()
   const congregacoes = useCongregacoesPermitidas()
   const { linhas, cabecalho } = arquivo
   const titulos = linhas[cabecalho]
-  const [mapa, setMapa] = React.useState<Mapa>(() => detectarColunas(titulos))
+  const [mapa, setMapa] = React.useState<Mapa>(() => {
+    const m = detectarColunas(titulos)
+    return comCelulas ? m : { ...m, celula: -1 }
+  })
   const [cong, setCong] = React.useState(congregacoes[0] ?? "")
   const [ddd, setDdd] = React.useState(() => lerTelefones(church.telefone, "")[0]?.slice(0, 2) ?? "")
   /** Escolhas feitas à mão, pelo número da linha. Sem escolha, repetidos ficam de fora e os demais entram. */
@@ -116,7 +122,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
   const pessoas = React.useMemo(
     () =>
       marcarRepetidos(
-        montarPessoas(linhas, cabecalho, mapa, { congregacao: cong, permitidas: congregacoes, todas: church.congregacoes, igreja: church.endereco, cargos: CARGOS, ddd }),
+        montarPessoas(linhas, cabecalho, mapa, { congregacao: cong, permitidas: congregacoes, todas: church.congregacoes, igreja: church.endereco, cargos: CARGOS, ministerios: MINISTERIOS, ddd }),
         members
       ),
     [linhas, cabecalho, mapa, cong, congregacoes, church, ddd, members]
@@ -129,6 +135,13 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
 
   const faltaDDD = mapa.telefone >= 0 && linhas.some((l, i) => i > cabecalho && semDDD(l[mapa.telefone] ?? ""))
   const sobrando = titulos.filter((t, i) => t && !Object.values(mapa).includes(i))
+  const familias = contarFamilias(selecionadas.map((p) => p.dados))
+  const existentes = new Set(cells.map((c) => chaveCelula(c.nome)))
+  const celulasNovas = new Set(selecionadas.flatMap((p) => (p.dados.celula ? [chaveCelula(p.dados.celula)] : [])).filter((c) => !existentes.has(c))).size
+  const cria = [
+    familias && (familias === 1 ? "1 família" : `${NUMERO.format(familias)} famílias`),
+    celulasNovas && (celulasNovas === 1 ? "1 célula" : `${NUMERO.format(celulasNovas)} células`),
+  ].filter(Boolean)
   const novosAtivos = selecionadas.filter((p) => p.dados.status === "ativo").length
   const limite = plano?.plano.limite ?? null
   const passa = plano && limite !== null && plano.ativos + novosAtivos > limite ? { total: plano.ativos + novosAtivos, limite, bloqueia: !plano.cabem(novosAtivos) } : null
@@ -136,6 +149,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
   async function importar() {
     const lotes = emLotes(selecionadas.map((p) => p.dados))
     let feitas = 0
+    let semCelula = 0
     setEnviando(0)
     try {
       for (const lote of lotes) {
@@ -145,13 +159,15 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
           toast.error(r.error, feitas ? { description: `${feitas} pessoas já entraram. As outras continuam aqui para você tentar de novo.` } : undefined)
           return
         }
-        feitas += r.data.length
+        feitas += r.data.membros.length
+        semCelula += r.data.semCelula
         setEnviando(feitas)
       }
     } finally {
       setEnviando(null)
     }
     toast.success(feitas === 1 ? "1 pessoa importada" : `${NUMERO.format(feitas)} pessoas importadas`)
+    if (semCelula) toast.warning(`${NUMERO.format(semCelula)} ${semCelula === 1 ? "pessoa ficou" : "pessoas ficaram"} sem célula`, { description: "A célula delas é de outra filial." })
     router.push("/app/membros")
   }
 
@@ -189,7 +205,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {CAMPOS.map((c) => (
+          {CAMPOS.filter((c) => comCelulas || c.key !== "celula").map((c) => (
             <Field key={c.key}>
               <FieldLabel htmlFor={`col-${c.key}`}>{c.label}</FieldLabel>
               <Select value={String(mapa[c.key])} onValueChange={(v) => setMapa((m) => ({ ...m, [c.key]: Number(v) }))}>
@@ -245,6 +261,12 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
           <div>
             <p className="font-medium">3. Confira as pessoas</p>
             <p className="text-sm text-muted-foreground">Repetidas ficam desmarcadas. Marque se for outra pessoa com o mesmo nome.</p>
+            {cria.length > 0 && (
+              <p className="text-sm">
+                Também {cria.length === 1 && cria[0]!.toString().startsWith("1 ") ? "será criada" : "serão criadas"} {cria.join(" e ")}.
+                {celulasNovas > 0 && " Depois, complete o líder, o dia e o local em Células."}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {contagem.erros + contagem.avisos > 0 && <Button variant="outline" onClick={baixarPendencias}><Download /> Baixar o que conferir</Button>}
@@ -273,6 +295,9 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
                 <TableHead>Nascimento</TableHead>
                 <TableHead>Bairro</TableHead>
                 <TableHead>Congregação</TableHead>
+                {(mapa.familia >= 0 || mapa.familiaCodigo >= 0) && <TableHead>Família</TableHead>}
+                {mapa.ministerios >= 0 && <TableHead>Ministérios</TableHead>}
+                {mapa.celula >= 0 && <TableHead>Célula</TableHead>}
                 <TableHead>Situação</TableHead>
               </TableRow>
             </TableHeader>
@@ -294,6 +319,11 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
                   <TableCell>{p.dados.nascimento ? formatDate(p.dados.nascimento) : ""}</TableCell>
                   <TableCell>{p.dados.endereco.bairro}</TableCell>
                   <TableCell>{p.dados.congregacao}</TableCell>
+                  {(mapa.familia >= 0 || mapa.familiaCodigo >= 0) && (
+                    <TableCell>{p.dados.familia && `${p.dados.familia.nome} (${PARENTESCO_LABEL[p.dados.familia.parentesco]})`}</TableCell>
+                  )}
+                  {mapa.ministerios >= 0 && <TableCell>{p.dados.ministerios.join(", ")}</TableCell>}
+                  {mapa.celula >= 0 && <TableCell>{p.dados.celula}</TableCell>}
                   <TableCell>{p.erro ? "" : STATUS_LABEL[p.dados.status]}</TableCell>
                 </TableRow>
               ))}

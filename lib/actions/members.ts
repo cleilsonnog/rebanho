@@ -5,12 +5,14 @@ import { z } from "zod"
 import { secureAction } from "../action"
 import { ActionError } from "../church"
 import { db } from "../db"
-import { filialDe, memberInclude, membrosScope, toDate, toMember } from "../data"
+import { cellInclude, filialDe, memberInclude, membrosScope, toCell, toDate, toFamily, toMember } from "../data"
 import type { ChurchUser } from "../generated/prisma/client"
 import { aproximar, bairrosGuardados, chaveBairro, consultarBairro, espera, posicaoDoMembro, type Ponto } from "../geocode"
+import { chaveCelula } from "../importacao"
 import { exigirVaga } from "../limite"
+import { canWrite } from "../permissions"
 import { limitar } from "../rate-limit"
-import { idSchema, importMembersSchema, memberSchema, type MemberInput } from "../validations"
+import { idSchema, importMembersSchema, memberSchema, type ImportInput, type MemberInput } from "../validations"
 
 type MemberData = z.output<typeof memberSchema>
 
@@ -80,24 +82,89 @@ export async function deleteMember(id: string) {
   })
 }
 
-export async function importMembers(input: MemberInput[]) {
+/**
+ * Grava um lote da planilha. Cria as famílias com duas pessoas ou mais (sempre novas: nome igual ao de uma família do
+ * cadastro não prova que é a mesma) e põe cada um na célula de mesmo nome, criando a que não existe só com o nome.
+ * Tudo ou nada: se algo falhar, o lote inteiro não entra.
+ */
+export async function importMembers(input: ImportInput[]) {
   return secureAction("membros", importMembersSchema, input, async (ms, { church, user }, registrar) => {
     await limitar("importacao", user.id)
     await exigirVaga(church, ms.filter((m) => m.status === "ativo").length)
-    const congs = await congregacoes(church.id)
+    const churchId = church.id
+    const congs = await congregacoes(churchId)
     const nomes = new Map([...congs.values()].map((c) => [c.id, c.nome]))
     // Só bairros já guardados; os novos são localizados aos poucos pela tela do mapa (localizarMembros).
     const guardados = await bairrosGuardados(ms.map((m) => chaveBairro(m.endereco)))
-    const rows = await db.member.createManyAndReturn({
-      data: ms.map((m) => ({
-        ...toRow(m),
-        ...(guardados.get(chaveBairro(m.endereco)) ? aproximar(guardados.get(chaveBairro(m.endereco))) : { lat: null, lng: null }),
-        churchId: church.id,
-        congregationId: congregationId(congs, m.congregacao, user),
-      })),
-    })
-    registrar(`Importou ${rows.length} membros`)
-    return rows.map((r) => toMember({ ...r, congregation: r.congregationId ? { nome: nomes.get(r.congregationId)! } : null }))
+
+    const tamanho = new Map<string, number>()
+    for (const { familia } of ms) if (familia) tamanho.set(familia.chave, (tamanho.get(familia.chave) ?? 0) + 1)
+    const novasFamilias = new Map<string, string>()
+    for (const { familia } of ms) if (familia && tamanho.get(familia.chave)! > 1) novasFamilias.set(familia.chave, familia.nome)
+
+    // Montar célula é da secretaria (lib/permissions.ts); quem é de uma filial só mexe nas células dela.
+    const minha = filialDe(user)
+    const comCelula = canWrite(user.papel, "celulas") ? ms.filter((m) => m.celula) : []
+
+    const r = await db.$transaction(
+      async (tx) => {
+        const familias = novasFamilias.size
+          ? await tx.family.createManyAndReturn({ data: [...novasFamilias.values()].map((nome) => ({ churchId, nome })) })
+          : []
+        // As famílias acabaram de nascer vazias: entre duas de mesmo nome, tanto faz qual id fica com qual chave.
+        const livres = [...familias]
+        const familiaId = new Map([...novasFamilias].map(([chave, nome]) => [chave, livres.splice(livres.findIndex((f) => f.nome === nome), 1)[0].id]))
+
+        const existentes = comCelula.length ? await tx.cell.findMany({ where: { churchId }, select: { id: true, nome: true, congregationId: true } }) : []
+        const celulas = new Map(existentes.map((c) => [chaveCelula(c.nome), c]))
+        const criar = new Map<string, { churchId: string; nome: string; congregationId: string | null }>()
+        for (const m of comCelula) {
+          const k = chaveCelula(m.celula!)
+          if (!celulas.has(k) && !criar.has(k)) criar.set(k, { churchId, nome: m.celula!, congregationId: congregationId(congs, m.congregacao, user) })
+        }
+        const criadas = criar.size ? await tx.cell.createManyAndReturn({ data: [...criar.values()], select: { id: true, nome: true, congregationId: true } }) : []
+        for (const c of criadas) celulas.set(chaveCelula(c.nome), c)
+        const celulaDe = (m: (typeof ms)[number]) => {
+          const c = comCelula.includes(m) ? celulas.get(chaveCelula(m.celula!)) : undefined
+          return c && (!minha || c.congregationId === minha) ? c.id : null
+        }
+
+        const rows = await tx.member.createManyAndReturn({
+          data: ms.map(({ familia, celula: _c, ...m }, i) => {
+            const centro = guardados.get(chaveBairro(m.endereco))
+            const familyId = familia ? (familiaId.get(familia.chave) ?? null) : null
+            return {
+              ...toRow(m),
+              ...(centro ? aproximar(centro) : { lat: null, lng: null }),
+              churchId,
+              congregationId: congregationId(congs, m.congregacao, user),
+              familyId,
+              parentesco: familyId ? familia!.parentesco : null,
+              cellId: celulaDe(ms[i]),
+            }
+          }),
+        })
+        const usadas = [...new Set(rows.flatMap((r) => r.cellId ?? []))]
+        return {
+          rows,
+          familias,
+          celulasNovas: criadas.length,
+          celulas: usadas.length ? await tx.cell.findMany({ where: { churchId, id: { in: usadas } }, include: cellInclude }) : [],
+          /** Células de outra filial: a pessoa entrou, mas sem célula. */
+          semCelula: comCelula.filter((m) => !celulaDe(m)).length,
+        }
+      },
+      { timeout: 30_000 }
+    )
+
+    const extras = [r.familias.length && `${r.familias.length} ${r.familias.length === 1 ? "família" : "famílias"}`, r.celulasNovas && `${r.celulasNovas} ${r.celulasNovas === 1 ? "célula nova" : "células novas"}`].filter(Boolean)
+    registrar(`Importou ${r.rows.length} ${r.rows.length === 1 ? "membro" : "membros"}${extras.length ? `, com ${extras.join(" e ")}` : ""}`)
+    return {
+      membros: r.rows.map((m) => toMember({ ...m, congregation: m.congregationId ? { nome: nomes.get(m.congregationId)! } : null })),
+      familias: r.familias.map(toFamily),
+      celulas: r.celulas.map(toCell),
+      semCelula: r.semCelula,
+    }
   })
 }
 

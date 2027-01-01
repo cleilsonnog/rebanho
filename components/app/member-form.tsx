@@ -45,6 +45,8 @@ export function MemberForm({ member }: { member?: Member }) {
   const congregacoes = useCongregacoesPermitidas()
   const cidadeIgreja = useApp((s) => s.church.endereco)
   const members = useApp((s) => s.members)
+  // Os da lista e os que a igreja trouxe na importação.
+  const ministerios = React.useMemo(() => [...new Set([...MINISTERIOS, ...members.flatMap((m) => m.ministerios)])], [members])
   // Sugestões de bairro: os que já aparecem no cadastro desta igreja.
   const bairros = React.useMemo(() => [...new Set(members.map((m) => m.endereco.bairro).filter(Boolean))].sort(), [members])
   const addMember = useApp((s) => s.addMember)
@@ -244,7 +246,7 @@ export function MemberForm({ member }: { member?: Member }) {
         <Card>
           <CardHeader><CardTitle>Ministérios</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 gap-2">
-            {MINISTERIOS.map((min) => (
+            {ministerios.map((min) => (
               <label key={min} className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={d.ministerios.includes(min)}

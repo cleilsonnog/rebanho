@@ -54,7 +54,7 @@ export const FEATURES: Feature[] = [
     short: "Traga a planilha que a igreja já usa, sem redigitar nomes.",
     description:
       "Sua secretaria não precisa redigitar anos de cadastro. Envie a planilha em Excel ou CSV: o sistema reconhece as colunas, aponta quem já está cadastrado e mostra o que falta antes de salvar. A leitura das fichas de papel por foto está a caminho.",
-    bullets: ["Planilha em Excel (.xlsx) ou CSV", "Planilha modelo pronta para preencher", "Conferência antes de gravar, com aviso de repetidos", "Leitura de ficha por foto (em breve)"],
+    bullets: ["Planilha em Excel (.xlsx) ou CSV", "Traz também famílias, ministérios e células", "Planilha modelo pronta para preencher", "Conferência antes de gravar, com aviso de repetidos", "Leitura de ficha por foto (em breve)"],
     appHref: "/app/importar",
   },
   {

@@ -42,7 +42,7 @@ type Input<F extends (...args: never[]) => unknown> = Parameters<F>[0]
 // e cada alteração passa por uma Server Action (que valida e checa permissão) antes de mudar a tela.
 interface AppState extends AppData {
   addMember: (m: Input<typeof members.createMember>) => Promise<ActionResult<Member>>
-  addMembers: (ms: Input<typeof members.importMembers>) => Promise<ActionResult<Member[]>>
+  addMembers: (ms: Input<typeof members.importMembers>) => ReturnType<typeof members.importMembers>
   updateMember: (id: string, m: Input<typeof members.createMember>) => Promise<ActionResult<Member>>
   removeMember: (id: string) => Promise<ActionResult>
   localizarMembros: () => ReturnType<typeof members.localizarMembros>
@@ -127,7 +127,14 @@ function createAppStore(data: AppData) {
     ...data,
 
     addMember: (m) => apply(members.createMember(m), (member) => set((s) => ({ members: [member, ...s.members] }))),
-    addMembers: (ms) => apply(members.importMembers(ms), (novos) => set((s) => ({ members: [...novos, ...s.members] }))),
+    addMembers: (ms) =>
+      apply(members.importMembers(ms), (r) =>
+        set((s) => ({
+          members: [...r.membros, ...s.members],
+          families: porNome([...s.families, ...r.familias]),
+          cells: r.celulas.reduce(putCell, s.cells),
+        }))
+      ),
     updateMember: (id, m) =>
       apply(members.updateMember(id, m), (member) => set((s) => ({ members: s.members.map((x) => (x.id === id ? member : x)) }))),
     removeMember: (id) =>

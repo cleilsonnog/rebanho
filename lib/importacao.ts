@@ -1,13 +1,13 @@
-import { STATUS_LABEL, hojeISO } from "./format"
-import type { Endereco, Member, MemberStatus } from "./types"
-import { memberSchema, type MemberInput } from "./validations"
+import { PARENTESCO_LABEL, STATUS_LABEL, formatDate, hojeISO } from "./format"
+import type { Endereco, Member, MemberStatus, Parentesco } from "./types"
+import { memberSchema, type ImportInput } from "./validations"
 
 // Da planilha da igreja para o cadastro. Regra: nada é inventado. O que falta ou não dá para entender fica vazio,
 // com aviso na tela; só fica de fora a linha sem nome ou com um dado que mudaria o sentido do cadastro.
 
 /** Colunas reconhecidas pelo título, na ordem em que são procuradas (títulos sem acento, pontuação e maiúsculas). */
 export const CAMPOS = [
-  { key: "nome", label: "Nome", titulos: [/^(nome|nome completo|membros?|irmaos?|pessoa)$/, /^nome (d[oae]s? )?(membro|irmao|pessoa|completo)/, /^nome(?!.*(pai|mae|conjuge|espos|igreja|celula|responsavel))/] },
+  { key: "nome", label: "Nome", titulos: [/^(nome|nome completo|membros?|irmaos?|pessoa)$/, /^nome (d[oae]s? )?(membro|irmao|pessoa|completo)/, /^nome(?!.*(pai|mae|conjuge|espos|igreja|celula|responsavel|famil|ministerio))/] },
   { key: "email", label: "E-mail", titulos: [/e ?mail/] },
   { key: "telefone", label: "Telefone", titulos: [/whats|zap/, /celular|^cel$/, /telefone|^tel\b|fone|contato/] },
   { key: "nascimento", label: "Nascimento", titulos: [/^(?!.*(local|cidade|natural)).*(nasc|aniversario)/, /^dn$/] },
@@ -21,10 +21,16 @@ export const CAMPOS = [
   { key: "cep", label: "CEP", titulos: [/^cep/] },
   { key: "dataBatismo", label: "Data do batismo", titulos: [/^(?!.*espirito).*(data|dt|dia).*bati/] },
   { key: "batizado", label: "Batizado(a)", titulos: [/^(?!.*espirito).*bati[sz]/] },
+  { key: "conversao", label: "Data de conversão", titulos: [/conversao/] },
   { key: "membroDesde", label: "Membro desde", titulos: [/membro desde/, /(data|dt|ano).*(membresia|admissao|entrada|ingresso|filiacao|recebimento)/] },
   { key: "cargo", label: "Cargo", titulos: [/cargo|funcao/] },
   { key: "status", label: "Situação", titulos: [/situacao|status/] },
   { key: "congregacao", label: "Congregação", titulos: [/congregacao|filial/] },
+  { key: "ministerios", label: "Ministérios", titulos: [/ministerio/, /departamento/] },
+  { key: "celula", label: "Célula", titulos: [/^(?!.*(lider|anfitri)).*(celula|pequeno grupo)/] },
+  { key: "familiaCodigo", label: "Código da família", titulos: [/^(id|cod|codigo|n|no|num|numero)\b.*famil/] },
+  { key: "familia", label: "Família", titulos: [/^familia$/, /nucleo familiar|nome da familia/, /^familia\b/] },
+  { key: "parentesco", label: "Parentesco", titulos: [/parentesco|vinculo/] },
   { key: "observacoes", label: "Observações", titulos: [/^obs|anotac/] },
 ] as const satisfies readonly { key: string; label: string; titulos: readonly RegExp[] }[]
 
@@ -127,6 +133,77 @@ function lerSituacao(v: string): MemberStatus | null {
   return null
 }
 
+/** Resposta que quer dizer "não tem", na coluna de família, célula ou ministério. */
+const nada = (v: string) => /^(nao|nenhuma?|individual|nao (tem|participa)|sem (familia|celula|grupo|ministerio).*)?$/.test(simplificar(v))
+
+/** "Louvor; Jovens". A barra só separa quando os dois lados são conhecidos: "Infantil/EBD" são dois, "Mídia/Som" é um. */
+function lerMinisterios(v: string, conhecidos: readonly string[]) {
+  const conhecido = (x: string) => conhecidos.find((c) => simplificar(c) === simplificar(x))
+  const partes = v.split(/[;,|\n]/).flatMap((p) => {
+    const lados = p.split("/")
+    return lados.every(conhecido) ? lados : [p]
+  })
+  return [...new Set(partes.map((p) => conhecido(p) ?? p.trim().replace(/\s+/g, " ")).filter((p) => !nada(p)))]
+}
+
+function lerParentesco(v: string): Parentesco | null {
+  if (/^(responsavel|titular|chefe|cabeca|pai\b)/.test(v)) return "responsavel"
+  if (/^(conjuge|espos|marido|mulher|companheir|mae\b)/.test(v)) return "conjuge"
+  if (/^(filh|entead)/.test(v)) return "filho"
+  if (/^(outr|parente|net[oa]|bisnet|av[oo]\b|ava\b|irma|sogr|sobrinh|ti[oa]\b|genro|nora|cunhad|prim[oa]|agregad)/.test(v)) return "outro"
+  return null
+}
+
+const MAX_FAMILIA = 30
+
+/**
+ * Liga quem é da mesma família: pelo código ou, sem ele, pelo nome da família. Sozinho não é família. Dois responsáveis
+ * com o mesmo nome de família e sem código podem ser duas famílias (dois "Silva"): avisa e não liga ninguém.
+ */
+function ligarFamilias(pessoas: Pessoa[], linhas: string[][], mapa: Mapa) {
+  const ver = (p: Pessoa, k: CampoKey) => (mapa[k] >= 0 ? (linhas[p.linha - 1][mapa[k]] ?? "").trim() : "")
+  const grupos = new Map<string, Pessoa[]>()
+  for (const p of pessoas) {
+    const [codigo, nome] = [ver(p, "familiaCodigo"), ver(p, "familia")]
+    if (p.erro || (!codigo && nada(nome))) continue
+    const chave = codigo ? `c:${simplificar(codigo)}` : `n:${simplificar(nome).replace(/^familia /, "")}`
+    grupos.set(chave, [...(grupos.get(chave) ?? []), p])
+  }
+  for (const [chave, grupo] of grupos) {
+    if (grupo.length < 2) continue
+    const lidos = grupo.map((p) => lerParentesco(simplificar(ver(p, "parentesco"))))
+    const quantos = (x: Parentesco) => lidos.filter((l) => l === x).length
+    // Mãe (ou cônjuge) sem outro responsável na lista é a responsável.
+    if (!quantos("responsavel") && quantos("conjuge") === 1) lidos[lidos.indexOf("conjuge")] = "responsavel"
+    const escrito = grupo.map((p) => ver(p, "familia")).find((n) => !nada(n))
+    const sobrenome = grupo[Math.max(0, lidos.indexOf("responsavel"))].dados.nome.split(" ").at(-1)
+    const nome = (!escrito ? `Família ${sobrenome}` : /^famil/.test(simplificar(escrito)) ? escrito : `Família ${escrito}`).replace(/\s+/g, " ").slice(0, 80)
+    const problema =
+      grupo.length > MAX_FAMILIA
+        ? `${nome} tem mais de ${MAX_FAMILIA} pessoas`
+        : chave.startsWith("n:") && (quantos("responsavel") > 1 || quantos("conjuge") > 1)
+          ? `Pode haver mais de uma ${nome} na lista`
+          : undefined
+    grupo.forEach((p, i) => {
+      if (problema) return void p.avisos.push(`${problema}: entra sem família, para ligar depois`)
+      const vinculo = ver(p, "parentesco")
+      if (!lidos[i]) p.avisos.push(`${vinculo ? `Parentesco "${vinculo}" não foi entendido` : "Sem parentesco"}: entra como ${PARENTESCO_LABEL.outro} na ${nome}`)
+      p.dados.familia = { chave: chave.slice(0, 100), nome, parentesco: lidos[i] ?? "outro" }
+    })
+  }
+  return pessoas
+}
+
+/** Quantas famílias a importação cria: só as que ficam com duas pessoas ou mais. */
+export function contarFamilias(pessoas: ImportInput[]) {
+  const n = new Map<string, number>()
+  for (const { familia } of pessoas) if (familia) n.set(familia.chave, (n.get(familia.chave) ?? 0) + 1)
+  return [...n.values()].filter((x) => x > 1).length
+}
+
+/** "Célula Betel" e "betel" são a mesma célula. */
+export const chaveCelula = (nome: string) => simplificar(nome).replace(/^celula /, "")
+
 export interface Contexto {
   /** Congregação de quem não tem essa informação na planilha. */
   congregacao: string
@@ -135,13 +212,14 @@ export interface Contexto {
   todas: string[]
   igreja: Pick<Endereco, "cidade" | "uf">
   cargos: readonly string[]
+  ministerios: readonly string[]
   ddd: string
 }
 
 export interface Pessoa {
   /** Número da linha no arquivo, como aparece no Excel. */
   linha: number
-  dados: MemberInput
+  dados: ImportInput
   /** O que não deu para aproveitar e ficou vazio. */
   avisos: string[]
   /** Por que a linha não pode entrar. */
@@ -218,8 +296,15 @@ function montarPessoa(celulas: string[], linha: number, mapa: Mapa, ctx: Context
     else avisos.push(`Congregação "${get("congregacao")}" não está cadastrada: entra em ${ctx.congregacao}`)
   }
 
+  const celula = nada(get("celula")) ? "" : get("celula").replace(/\s+/g, " ")
+  if (celula.length > 60) avisos.push(`Célula "${celula}" tem nome longo demais`)
+
+  // Conversão não é batismo (há quem tenha uma e não o outro): sem campo próprio, vai escrita nas observações.
+  const conversao = ler("conversao", lerData)
+  const observacoes = [get("observacoes"), conversao && `Data de conversão: ${formatDate(conversao)}`].filter(Boolean).join("\n")
+
   const cargo = get("cargo")
-  const dados: MemberInput = {
+  const dados: ImportInput = {
     nome: get("nome").replace(/\s+/g, " "),
     sexo: ler("sexo", (v) => lerSexo(simplificar(v))),
     nascimento: ler("nascimento", lerData),
@@ -231,12 +316,13 @@ function montarPessoa(celulas: string[], linha: number, mapa: Mapa, ctx: Context
     lng: 0,
     congregacao,
     cargo: ctx.cargos.find((c) => simplificar(c) === simplificar(cargo)) ?? (cargo || "Membro"),
-    ministerios: [],
+    ministerios: lerMinisterios(get("ministerios"), ctx.ministerios),
     status: status ?? "ativo",
     batizado: batizado ?? false,
     dataBatismo: batizadoEm,
     membroDesde: ler("membroDesde", lerData),
-    observacoes: get("observacoes") || undefined,
+    observacoes: observacoes || undefined,
+    celula: celula && celula.length <= 60 ? celula : undefined,
   }
   const valido = memberSchema.safeParse(dados)
   if (!valido.success) {
@@ -266,20 +352,26 @@ export function marcarRepetidos(pessoas: Pessoa[], members: Pick<Member, "nome" 
 
 /** As pessoas da planilha, já conferidas. Linhas vazias não contam. */
 export function montarPessoas(linhas: string[][], cabecalho: number, mapa: Mapa, ctx: Contexto) {
-  return linhas.flatMap((l, i) => (i > cabecalho && l.some(Boolean) ? [montarPessoa(l, i + 1, mapa, ctx)] : []))
+  const pessoas = linhas.flatMap((l, i) => (i > cabecalho && l.some(Boolean) ? [montarPessoa(l, i + 1, mapa, ctx)] : []))
+  return ligarFamilias(pessoas, linhas, mapa)
 }
 
-/** Lotes para o servidor: até 500 pessoas e menos de 1 MB, o limite de uma Server Action. */
-export function emLotes(pessoas: MemberInput[]) {
-  const lotes: MemberInput[][] = []
+/** Lotes para o servidor: até 500 pessoas e menos de 1 MB, o limite de uma Server Action. Uma família vai toda no mesmo lote. */
+export function emLotes(pessoas: ImportInput[]) {
+  const juntos = new Map<string, ImportInput[]>()
+  pessoas.forEach((p, i) => {
+    const k = p.familia?.chave ?? `sozinho ${i}`
+    juntos.set(k, [...(juntos.get(k) ?? []), p])
+  })
+  const lotes: ImportInput[][] = []
   let tamanho = Infinity
-  for (const p of pessoas) {
-    const t = new TextEncoder().encode(JSON.stringify(p)).length
-    if (tamanho + t > 700_000 || lotes.at(-1)!.length >= 500) {
+  for (const grupo of juntos.values()) {
+    const t = new TextEncoder().encode(JSON.stringify(grupo)).length
+    if (tamanho + t > 700_000 || lotes.at(-1)!.length + grupo.length > 500) {
       lotes.push([])
       tamanho = 0
     }
-    lotes.at(-1)!.push(p)
+    lotes.at(-1)!.push(...grupo)
     tamanho += t
   }
   return lotes
