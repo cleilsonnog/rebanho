@@ -9,6 +9,7 @@ import { AccessGuard } from "@/components/app/access-guard"
 import { Certificate } from "@/components/app/certificate"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader } from "@/components/app/page-header"
+import { PrintArea } from "@/components/app/print-area"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -153,13 +154,13 @@ function CertificadosContent() {
         </div>
       </div>
 
-      <div className="print-area hidden print:block">
+      <PrintArea>
         {escolhidos.map((m) => (
           <div key={m.id} className="print-page">
             <Certificate m={m} church={church} tipo={tipo} detalhe={detalhe} data={data} estilo={estilo} />
           </div>
         ))}
-      </div>
+      </PrintArea>
     </>
   )
 }

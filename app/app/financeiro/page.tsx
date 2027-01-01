@@ -6,10 +6,11 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 
 import { toast } from "sonner"
 
 import { AccessGuard } from "@/components/app/access-guard"
-import { fluxoConfig, fluxoMensal, fluxoTooltip, somar } from "@/components/app/fluxo"
+import { fluxoConfig, fluxoMensal, fluxoTooltip, porCategoria, somar } from "@/components/app/fluxo"
 import { FormFooter } from "@/components/app/form-footer"
 import { MemberPicker } from "@/components/app/member-picker"
 import { PageHeader, StatCard } from "@/components/app/page-header"
+import { RelatorioFinanceiro } from "@/components/app/relatorio-financeiro"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -152,13 +153,8 @@ function FinanceiroContent() {
 
   const fluxo = fluxoMensal(transactions, ano, meses)
 
-  const porCategoria = (tipo: TransactionType) => {
-    const map = new Map<string, number>()
-    for (const t of periodo.filter((t) => t.tipo === tipo)) map.set(t.categoria, (map.get(t.categoria) ?? 0) + t.valor)
-    return [...map.entries()].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor)
-  }
-  const catEntrada = porCategoria("entrada")
-  const catSaida = porCategoria("saida")
+  const catEntrada = porCategoria(periodo, "entrada")
+  const catSaida = porCategoria(periodo, "saida")
   const campanhas = transactions.filter((t) => t.tipo === "entrada" && t.categoria === "Campanha" && t.data.startsWith(`${ano}`))
   const lista = periodo.filter((t) => filtroTipo === "todos" || t.tipo === filtroTipo)
 
@@ -309,6 +305,7 @@ function FinanceiroContent() {
         </div>
       </Card>
 
+      <RelatorioFinanceiro periodo={periodo} ano={ano} mes={mes} />
       <NovoLancamento key={String(open)} open={open && pode} onOpenChange={setOpen} />
     </>
   )

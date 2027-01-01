@@ -11,6 +11,13 @@ export const fluxoConfig = {
 
 export const somar = (ts: Transaction[], tipo: TransactionType) => ts.filter((t) => t.tipo === tipo).reduce((a, t) => a + t.valor, 0)
 
+/** Total de cada categoria, da maior para a menor. */
+export function porCategoria(ts: Transaction[], tipo: TransactionType) {
+  const map = new Map<string, number>()
+  for (const t of ts.filter((t) => t.tipo === tipo)) map.set(t.categoria, (map.get(t.categoria) ?? 0) + t.valor)
+  return [...map.entries()].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor)
+}
+
 /** Totais de janeiro até o mês `meses` (1 a 12) do ano. */
 export const fluxoMensal = (transactions: Transaction[], ano: number, meses: number) =>
   MONTHS.slice(0, meses).map((mes, i) => {

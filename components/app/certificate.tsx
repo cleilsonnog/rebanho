@@ -15,7 +15,7 @@ const TEXTO: Record<string, (detalhe: string) => string> = {
   Casamento: (d) => `celebrou casamento nesta igreja${d ? ` com ${d}` : ""}, diante de Deus e da comunidade.`,
 }
 
-/** Certificado no formato A4 deitado; dentro de `.print-area` sai sozinho na impressão. */
+/** Certificado no formato A4 deitado; dentro de `PrintArea` sai sozinho na impressão. */
 export function Certificate({ m, church, tipo, detalhe, data, estilo }: { m: Member; church: Church; tipo: string; detalhe: string; data: string; estilo: CertificateStyle }) {
   return (
     <div

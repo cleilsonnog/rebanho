@@ -8,6 +8,7 @@ import { AccessGuard } from "@/components/app/access-guard"
 import { MemberCardBack, MemberCardFront } from "@/components/app/member-card"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader } from "@/components/app/page-header"
+import { PrintArea } from "@/components/app/print-area"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -98,14 +99,14 @@ function CarteirinhasContent() {
         </div>
       </div>
 
-      <div className="print-area hidden print:block">
+      <PrintArea>
         {escolhidos.map((m) => (
           <div key={m.id} className="mb-6 flex break-inside-avoid gap-6">
             <MemberCardFront m={m} church={church} validade={validade} />
             <MemberCardBack m={m} church={church} url={url(m.id)} />
           </div>
         ))}
-      </div>
+      </PrintArea>
     </>
   )
 }

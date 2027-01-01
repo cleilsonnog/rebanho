@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { Certificate } from "@/components/app/certificate"
 import { FormFooter } from "@/components/app/form-footer"
 import { MemberCardBack, MemberCardFront } from "@/components/app/member-card"
+import { PrintArea } from "@/components/app/print-area"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -48,6 +49,9 @@ export function Carteirinha({ m, church, url, validade }: { m: Member; church: C
 /** Certificados já emitidos pela igreja, para ver e imprimir. */
 export function Certificados({ m, church, certificados }: { m: Member; church: Church; certificados: IssuedCertificate[] }) {
   const [aberto, setAberto] = React.useState<IssuedCertificate | null>(null)
+  const certificado = aberto && (
+    <Certificate m={m} church={church} tipo={aberto.tipo} detalhe={aberto.detalhe} data={aberto.emitidoEm} estilo={aberto.estilo} />
+  )
   if (certificados.length === 0) return <p className="text-sm text-muted-foreground">Nenhum certificado emitido ainda.</p>
   return (
     <>
@@ -71,11 +75,8 @@ export function Certificados({ m, church, certificados }: { m: Member; church: C
       <Dialog open={!!aberto} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader><DialogTitle>Certificado de {aberto?.tipo}</DialogTitle></DialogHeader>
-          {aberto && (
-            <div className="print-area">
-              <Certificate m={m} church={church} tipo={aberto.tipo} detalhe={aberto.detalhe} data={aberto.emitidoEm} estilo={aberto.estilo} />
-            </div>
-          )}
+          {certificado}
+          {certificado && <PrintArea>{certificado}</PrintArea>}
           <DialogFooter>
             <Button onClick={() => window.print()}><Printer /> Imprimir ou salvar em PDF</Button>
           </DialogFooter>

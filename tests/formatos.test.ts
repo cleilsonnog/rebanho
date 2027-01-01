@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { fluxoMensal, porCategoria, somar } from "@/components/app/fluxo"
 import { diaDe, hojeISO, lerValor, linhaEndereco, mensagemPara, semAcento, whatsappLink } from "@/lib/format"
 import { canRead } from "@/lib/permissions"
+import type { Transaction } from "@/lib/types"
 import { transactionSchema, visitSchema } from "@/lib/validations"
 
 import { visita } from "./helpers"
@@ -75,4 +77,27 @@ it("WhatsApp e Configurações só abrem para o administrador", () => {
     expect(canRead("admin", area)).toBe(true)
     for (const papel of ["secretaria", "pastor", "tesouraria", "lider"] as const) expect(canRead(papel, area)).toBe(false)
   }
+})
+
+describe("relatório financeiro", () => {
+  const t = (data: string, tipo: "entrada" | "saida", categoria: string, valor: number) =>
+    ({ id: data + categoria, data, tipo, categoria, valor, descricao: categoria, formaPagamento: "pix" }) as Transaction
+  const lancamentos = [
+    t("2026-08-02", "entrada", "Oferta", 50),
+    t("2026-08-09", "entrada", "Dízimo", 100),
+    t("2026-08-16", "entrada", "Oferta", 70),
+    t("2026-08-20", "saida", "Água", 30),
+    t("2027-01-01", "entrada", "Dízimo", 999),
+  ]
+
+  it("soma por categoria, da maior para a menor", () => {
+    expect(porCategoria(lancamentos.slice(0, 4), "entrada")).toEqual([{ categoria: "Oferta", valor: 120 }, { categoria: "Dízimo", valor: 100 }])
+  })
+
+  it("mês a mês só com o ano escolhido", () => {
+    const meses = fluxoMensal(lancamentos, 2026, 12)
+    expect(meses[7]).toMatchObject({ entradas: 220, saidas: 30 })
+    expect(somar(lancamentos, "entrada")).toBe(1219)
+    expect(meses.reduce((a, m) => a + m.entradas, 0)).toBe(220)
+  })
 })

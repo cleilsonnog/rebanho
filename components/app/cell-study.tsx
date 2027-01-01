@@ -4,6 +4,7 @@ import * as React from "react"
 import { BookOpen, ChevronDown, Printer } from "lucide-react"
 
 import { ChurchLogo } from "@/components/app/church-logo"
+import { PrintArea } from "@/components/app/print-area"
 import { Button } from "@/components/ui/button"
 import { periodoDaSemana } from "@/lib/format"
 import { useApp } from "@/lib/store"
@@ -68,9 +69,9 @@ export function PrintStudyButton({ study, celula, iconOnly }: { study: CellStudy
         {!iconOnly && "Imprimir / PDF"}
       </Button>
       {printing && (
-        <div className="print-area hidden print:block">
+        <PrintArea>
           <StudySheet study={study} celula={celula} />
-        </div>
+        </PrintArea>
       )}
     </>
   )

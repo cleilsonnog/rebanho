@@ -148,21 +148,15 @@
   z-index: 0;
 }
 
-/* Impressão: só a área marcada com .print-area aparece no papel. */
+/* Impressão: com um <PrintArea> na tela, só ele vai para o papel; sem ele, sai a própria página. */
 @media print {
-  body * {
-    visibility: hidden;
+  body:has(> .print-area) {
+    background: white;
   }
-  .print-area,
-  .print-area * {
-    visibility: visible;
+  body:has(> .print-area) > :not(.print-area) {
+    display: none !important;
   }
-  .print-area {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-  }
-  .print-page {
+  .print-page:not(:last-child) {
     break-after: page;
   }
   * {
