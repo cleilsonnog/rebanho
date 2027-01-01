@@ -1,5 +1,8 @@
 import Link from "next/link"
 
+import { contatoWhatsApp } from "@/lib/contato"
+import { whatsappLink } from "@/lib/format"
+
 export const metadata = { title: "Política de Privacidade" }
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -12,10 +15,11 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 }
 
 export default function PrivacidadePage() {
+  const contato = contatoWhatsApp()
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-muted-foreground">
       <h1 className="text-4xl font-semibold text-foreground">Política de Privacidade</h1>
-      <p className="text-sm">Última atualização: 29 de dezembro de 2026</p>
+      <p className="text-sm">Última atualização: 1º de janeiro de 2027</p>
       <p>
         Dados de membros de igrejas revelam convicção religiosa, que a Lei Geral de Proteção de Dados (Lei 13.709/2018)
         classifica como dado pessoal sensível. Por isso, o Cada Ovelha trata essas informações apenas para a gestão da igreja
@@ -26,16 +30,25 @@ export default function PrivacidadePage() {
       <Secao titulo="O que coletamos">
         <ul className="ml-5 list-disc space-y-2">
           <li>
-            <strong>Dados dos membros</strong>, cadastrados pela igreja: nome, contato, endereço, datas (nascimento,
-            batismo, membresia), cargo, ministérios, visitas pastorais, contribuições, certificados, a célula que
+            <strong>Dados dos membros</strong>, cadastrados pela igreja, um a um ou por planilha: nome, sexo, estado civil, contato, endereço,
+            datas (nascimento, batismo, membresia), situação, cargo, observações, ministérios, visitas pastorais, contribuições, certificados, a célula que
             frequentam, com a presença em cada reunião, as escolas da igreja que cursam (turma, presença nas aulas e
             conclusão) e a família de que fazem parte na igreja (quem é cônjuge, filho ou outro parente).
           </li>
           <li>
             <strong>Visitantes de células</strong>, lançados pelo líder: nome e, se informado, telefone.
           </li>
+          <li>
+            <strong>Pedidos de correção</strong> feitos pelo membro no portal: o dado novo, a data e quem aprovou ou recusou.
+          </li>
+          <li>
+            <strong>Dados da igreja</strong>: nome, CNPJ, pastor, contato, endereço, logo e plano.
+          </li>
           <li><strong>Dados dos usuários do sistema</strong>: nome, e-mail e função na igreja.</li>
-          <li><strong>Dados técnicos</strong> necessários para o login e a segurança da conta.</li>
+          <li>
+            <strong>Dados técnicos</strong> necessários para o login e a segurança: endereço IP, data e hora do acesso, página
+            aberta e tipo de navegador.
+          </li>
           <li>
             <strong>Histórico de alterações</strong>: quem cadastrou, editou ou excluiu algo no sistema, e quando (por
             exemplo, &quot;Editou o cadastro de Fulano&quot;). Fica guardado por 12 meses.
@@ -46,20 +59,25 @@ export default function PrivacidadePage() {
       <Secao titulo="Onde os dados ficam">
         <ul className="ml-5 list-disc space-y-2">
           <li>Os dados da igreja e dos membros ficam num banco de dados PostgreSQL da Neon, hospedado em São Paulo, Brasil.</li>
+          <li>O sistema roda num servidor contratado da Hostinger, também no Brasil.</li>
           <li>
-            O login é feito pelo Clerk, empresa dos Estados Unidos. Ele trata o nome, o e-mail e a senha dos usuários do
-            sistema e dos membros que entram no portal do membro (os demais dados dos membros não passam pelo Clerk). Há,
+            O login é feito pelo Clerk, empresa dos Estados Unidos. Ele trata o nome, o e-mail e os
+            dados técnicos de acesso dos usuários do sistema e dos membros que entram no portal do membro (os demais dados dos
+            membros não passam pelo Clerk). Não há senha: a entrada é por um código enviado ao e-mail ou pela conta Google. Quem
+            escolhe o Google também passa pelo login dele. Há,
             portanto, transferência internacional desses dados de login, com as garantias contratuais do fornecedor.
           </li>
           <li>
             Para pôr a igreja e as células no mapa, o endereço digitado (rua, número, bairro, cidade e CEP, sem nome de
             pessoa) é consultado no Nominatim, do OpenStreetMap, e na BrasilAPI. Para os membros, só o bairro e a cidade
-            são consultados. As imagens do mapa vêm do OpenStreetMap.
+            são consultados. As imagens do mapa vêm do OpenStreetMap, que por isso recebe o endereço IP
+            de quem abre o mapa.
           </li>
           <li>A logo da igreja fica guardada no nosso banco de dados (logos enviadas antes de novembro de 2026 ficaram no Clerk).</li>
           <li>
-            Um cookie lembra no aparelho a última igreja aberta, para a tela de entrada mostrar o nome e a logo dela. Ele não
-            dá acesso a nenhum dado; para apagá-lo, use &quot;Não é a sua igreja?&quot; na tela de entrada.
+            Usamos só os cookies necessários: os do login, um que guarda qual igreja está aberta no painel e um que lembra no
+            aparelho a última igreja, para a tela de entrada mostrar o nome e a logo dela. Este último não dá acesso a nenhum
+            dado; para apagá-lo, use &quot;Não é a sua igreja?&quot; na tela de entrada. Não há cookies de publicidade.
           </li>
         </ul>
       </Secao>
@@ -98,8 +116,10 @@ export default function PrivacidadePage() {
         <p>
           Quando a secretaria libera, o membro entra no portal com o e-mail do cadastro (confirmado por um código enviado a
           ele) e vê os próprios dados, a carteirinha, a célula com a sua presença, as escolas, os certificados emitidos e a
-          agenda da igreja. Pais (responsável ou cônjuge na família) veem também os filhos menores de 18 anos. O membro não vê
-          dados de outras pessoas, além do nome dos líderes da sua célula, nem dízimos, ofertas ou qualquer dado financeiro.
+          agenda da igreja. Pais (responsável ou cônjuge na família) veem também os filhos menores de 18 anos, e quem usa o mesmo
+          e-mail na mesma família vê o cadastro um do outro. Sobre outras pessoas, o membro vê o nome dos líderes da sua célula e
+          o endereço onde ela se reúne, que costuma ser a casa do anfitrião. Ele não vê outros dados delas, nem
+          dízimos, ofertas ou qualquer dado financeiro.
           Se a igreja escolher, o portal mostra também o nome e o dia do aniversário dos membros ativos do mês e os nomes
           dos colegas de célula, sem idade, contato ou endereço. Pelo portal, o membro pode pedir a correção do telefone,
           do e-mail, do endereço ou de outro dado; a secretaria confere antes de mudar o cadastro. A secretaria pode cortar
@@ -111,7 +131,8 @@ export default function PrivacidadePage() {
         <p>
           Para segurança e suporte, a equipe do Cada Ovelha vê a lista de igrejas cadastradas, com nome, cidade, CNPJ, telefone, nome
           e e-mail do administrador e a quantidade de membros, sem abrir os cadastros dos membros. Ela pode usar esse contato para
-          dar boas-vindas e ajudar no uso do sistema. Ela pode bloquear ou apagar
+          dar boas-vindas e ajudar no uso do sistema. O acesso direto ao banco de dados fica restrito à manutenção e à recuperação
+          de uma cópia de segurança. Ela pode bloquear ou apagar
           uma igreja cadastrada indevidamente (por exemplo, por outra pessoa usando o nome de uma igreja), e cada uma dessas
           ações fica registrada. Quando uma igreja se cadastra, a equipe recebe um aviso pelo Telegram só com o nome dela. O CNPJ de uma igreja só pode ser usado uma vez no Cada Ovelha.
         </p>
@@ -120,24 +141,58 @@ export default function PrivacidadePage() {
       <Secao titulo="Página pública da carteirinha">
         <p>
           O QR Code da carteirinha abre uma página pública para conferir a membresia. Ela mostra somente o nome, a igreja,
-          a situação, o cargo, a congregação e a data de membresia. Telefone, endereço, e-mail e demais dados nunca
+          a situação, o cargo, a congregação, a data de membresia e o código da carteirinha. Telefone, endereço, e-mail e demais dados nunca
           aparecem nessa página.
         </p>
+      </Secao>
+
+      <Secao titulo="Por quanto tempo guardamos">
+        <ul className="ml-5 list-disc space-y-2">
+          <li>
+            <strong>Cadastros</strong>: enquanto a igreja usar o sistema. O administrador pode excluir uma pessoa ou apagar
+            todos os dados em Configurações › Dados.
+          </li>
+          <li>
+            <strong>Cópias de segurança</strong>: o que foi excluído ainda fica nas cópias semanais até elas serem apagadas, cerca
+            de um mês depois.
+          </li>
+          <li>
+            <strong>Histórico de alterações</strong>: 12 meses, mesmo que os outros dados sejam apagados. Se a igreja inteira for
+            removida do Cada Ovelha, o histórico dela vai junto.
+          </li>
+          <li><strong>Registros de acesso do servidor</strong> (com o endereço IP): cerca de duas semanas.</li>
+          <li>
+            <strong>Registro das nossas ações</strong> sobre uma igreja (bloqueio, plano, exclusão): guarda o nome dela, e continua
+            depois da exclusão.
+          </li>
+        </ul>
       </Secao>
 
       <Secao titulo="Compartilhamento">
         <p>
           Não vendemos nem compartilhamos dados para publicidade. Os dados só são acessados pelos fornecedores
           necessários para o serviço funcionar (hospedagem, banco de dados, login e localização no mapa), sempre para essa
-          finalidade.
+          finalidade. Quando alguém da igreja toca num botão do WhatsApp, a conversa abre no aplicativo, e valem as regras do
+          próprio WhatsApp.
         </p>
       </Secao>
 
       <Secao titulo="Seus direitos">
         <p>
           O titular pode pedir acesso, correção, portabilidade ou exclusão dos seus dados à secretaria da sua igreja, que é
-          a responsável por eles, ou pelo nosso canal de atendimento. O administrador da igreja pode exportar todos os
-          dados a qualquer momento em Configurações › Dados.
+          a responsável por eles, ou a nós
+          {contato ? (
+            <>
+              , pelo{" "}
+              <a href={whatsappLink(contato)} target="_blank" rel="noreferrer" className="text-primary underline">WhatsApp do Cada Ovelha</a>
+            </>
+          ) : null}
+          . Ele também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+        </p>
+        <p>
+          O administrador da igreja pode baixar os dados a qualquer momento em Configurações › Dados. O arquivo traz os
+          cadastros, as famílias, as visitas, as finanças, a agenda, os certificados e as escolas; das reuniões e dos estudos de
+          célula, traz os últimos 12 meses.
         </p>
       </Secao>
 

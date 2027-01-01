@@ -1,5 +1,8 @@
 import Link from "next/link"
 
+import { contatoWhatsApp } from "@/lib/contato"
+import { whatsappLink } from "@/lib/format"
+
 import { DIAS_TOLERANCIA } from "@/lib/planos"
 
 export const metadata = { title: "Termos de Serviço e Responsabilidade" }
@@ -14,10 +17,11 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 }
 
 export default function TermosPage() {
+  const contato = contatoWhatsApp()
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-muted-foreground">
       <h1 className="text-4xl font-semibold text-foreground">Termos de Serviço e Responsabilidade</h1>
-      <p className="text-sm">Última atualização: 29 de dezembro de 2026</p>
+      <p className="text-sm">Última atualização: 1º de janeiro de 2027</p>
       <p>
         Estes termos valem para a igreja que contrata o Cada Ovelha e para todas as pessoas que ela convida a usar o
         sistema. Ao criar uma conta ou aceitar um convite, você concorda com eles e com a{" "}
@@ -42,7 +46,7 @@ export default function TermosPage() {
             desativar ou remover o acesso de quem deixar a função. Tudo o que um usuário convidado faz é de
             responsabilidade da igreja.
           </li>
-          <li>Proteger as senhas e não compartilhar contas entre pessoas.</li>
+          <li>Proteger o e-mail usado para entrar, não repassar o código de acesso e não compartilhar contas entre pessoas.</li>
           <li>Atender os pedidos dos membros sobre os próprios dados (acesso, correção, exclusão e portabilidade).</li>
           <li>Responder pelo conteúdo das mensagens enviadas aos membros, inclusive pelo WhatsApp, e enviá-las somente a quem concordou em recebê-las.</li>
         </ul>
@@ -61,8 +65,12 @@ export default function TermosPage() {
       <Secao titulo="4. Contas e acesso">
         <p>
           Quem cria a conta da igreja se torna o administrador. Somente o administrador convida usuários, define funções
-          e altera os dados da igreja. O login é feito por um provedor especializado em autenticação (Clerk), e o
-          Cada Ovelha não armazena senhas.
+          e altera os dados da igreja. O login é feito por um provedor especializado em autenticação (Clerk), com um
+          código enviado ao e-mail ou com a conta Google, sem senha.
+        </p>
+        <p>
+          Podemos bloquear ou apagar uma igreja cadastrada indevidamente, por exemplo por quem usa o nome de uma igreja sem
+          autorização. Enquanto estiver bloqueada, ninguém da equipe nem do portal entra, e os dados ficam guardados.
         </p>
       </Secao>
 
@@ -86,10 +94,14 @@ export default function TermosPage() {
           plano; depois disso, só o cadastro de novos membros ativos fica suspenso até a escolha.
         </p>
         <p>
+          O plano pago é contratado pelo nosso WhatsApp, com pagamento por Pix, e vale pelo período pago. Não há cobrança
+          automática.
+        </p>
+        <p>
           Não há fidelidade nem multa. O plano pago que não for renovado volta para o Semente, com os dados mantidos. A
-          qualquer momento, o administrador pode baixar uma cópia completa dos dados em Configurações › Dados. Se a igreja
-          pedir o encerramento da conta, os dados ficam disponíveis para exportação por 30 dias e depois são excluídos
-          definitivamente.
+          qualquer momento, o administrador pode baixar os dados em Configurações › Dados. Se a igreja
+          pedir o encerramento da conta, os dados ficam disponíveis para exportação por 30 dias e depois são excluídos. As
+          cópias de segurança que ainda os contêm são apagadas em cerca de um mês.
         </p>
         <p>
           Contribuições de apoio ao Cada Ovelha são voluntárias, destinam-se ao desenvolvimento do sistema e não alteram o
@@ -103,6 +115,12 @@ export default function TermosPage() {
           de terceiros. Se estes termos mudarem, avisaremos o administrador da igreja antes que as mudanças entrem em
           vigor.
         </p>
+        {contato && (
+          <p>
+            Dúvidas sobre estes termos:{" "}
+            <a href={whatsappLink(contato)} target="_blank" rel="noreferrer" className="text-primary underline">WhatsApp do Cada Ovelha</a>.
+          </p>
+        )}
       </Secao>
 
       <p className="pt-6 text-sm">Texto modelo: revise com seu jurídico antes de publicar.</p>
