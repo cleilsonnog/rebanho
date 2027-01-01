@@ -4,10 +4,11 @@ import * as React from "react"
 import { X } from "lucide-react"
 import { toast } from "sonner"
 
+import { FormFooter } from "@/components/app/form-footer"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { MembersMultiPicker } from "@/components/app/members-multi-picker"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -22,7 +23,7 @@ type Pessoa = { id: string; parentesco: Parentesco }
 const NOVA = "nova"
 
 /** "Família Silva" pelo último sobrenome. */
-export const nomeDaFamilia = (nome: string) => `Família ${nome.trim().split(/\s+/).at(-1) ?? ""}`.trim()
+const nomeDaFamilia = (nome: string) => `Família ${nome.trim().split(/\s+/).at(-1) ?? ""}`.trim()
 
 /** Parentesco sugerido para quem entra: o primeiro é o responsável; menor de idade, filho; casado, cônjuge. */
 function sugerir(m: Member, primeiro: boolean): Parentesco {
@@ -153,10 +154,7 @@ export function FamilyFormDialog({
               <FieldDescription>Quem tirar da lista continua cadastrado, só deixa de fazer parte da família.</FieldDescription>
             </Field>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : id ? "Salvar família" : "Criar família"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} label={id ? "Salvar família" : "Criar família"} />
         </form>
       </DialogContent>
     </Dialog>

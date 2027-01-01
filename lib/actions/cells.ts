@@ -22,7 +22,7 @@ import { formatDate, inicioDaSemana } from "../format"
 import type { CellRole } from "../generated/prisma/client"
 import { geocodeEndereco } from "../geocode"
 import { limitar } from "../rate-limit"
-import { cellMeetingSchema, cellSchema, cellStudySchema, geocodeSchema, idSchema } from "../validations"
+import { cellMeetingSchema, cellSchema, cellStudySchema, enderecoSchema, idSchema } from "../validations"
 
 type CellData = z.output<typeof cellSchema>
 
@@ -48,8 +48,11 @@ async function saveCell(session: Session, id: string | undefined, c: CellData) {
   const churchId = session.church.id
   const { endereco, lideres, colideres, anfitrioes, membroIds, diaSemana, congregacao, ...campos } = c
   const pessoas = [...new Set([...lideres, ...colideres, ...anfitrioes, ...membroIds])]
-  // Quem é de uma filial só põe na célula pessoas da filial.
-  await assertMembers(churchId, pessoas, membrosScope(session.user))
+  // Quem é de uma filial só põe na célula pessoas da filial. Quem já estava nela pode ser de outra e continua: a
+  // pessoa nem aparece na tela de quem edita, e sem isso a célula não poderia mais ser salva.
+  const atual = id ? await db.cell.findFirst({ where: { id, churchId }, include: cellInclude }) : null
+  const jaEstavam = new Set([...(atual?.members.map((m) => m.id) ?? []), ...(atual?.leaders.map((l) => l.memberId) ?? [])])
+  await assertMembers(churchId, pessoas.filter((p) => !jaEstavam.has(p)), membrosScope(session.user))
 
   const dados = { ...campos, ...endereco, diaSemana: diaSemana ?? null, congregationId: await filialDaCelula(session, congregacao) }
   const lideranca = (cellId: string) =>
@@ -105,10 +108,16 @@ export async function saveCellMeeting(input: z.input<typeof cellMeetingSchema>) 
   return secureAction("reunioes", cellMeetingSchema, input, async (m, session, registrar) => {
     const { church } = session
     const cell = await minhaCelula(session, m.celulaId)
-    const daCelula = new Set([...cell.members.map((x) => x.id), ...cell.leaders.map((l) => l.memberId)])
+    const data = toDate(m.data)
+    // Ao corrigir uma reunião antiga, quem veio naquele dia e depois saiu da célula continua valendo.
+    const jaLancada = await db.cellMeeting.findUnique({ where: { cellId_data: { cellId: cell.id, data } }, include: cellMeetingInclude })
+    const daCelula = new Set([
+      ...cell.members.map((x) => x.id),
+      ...cell.leaders.map((l) => l.memberId),
+      ...(jaLancada?.presencas.map((p) => p.memberId) ?? []),
+    ])
     if (m.presentes.some((p) => !daCelula.has(p))) throw new ActionError("Há presença marcada para quem não é da célula.")
 
-    const data = toDate(m.data)
     const row = await db.$transaction(async (tx) => {
       const meeting = await tx.cellMeeting.upsert({
         where: { cellId_data: { cellId: cell.id, data } },
@@ -163,8 +172,8 @@ export async function deleteCellStudy(id: string) {
  * Acha a posição da casa da célula pelo endereço (lib/geocode.ts). Os serviços são grátis
  * e pedem uso moderado, daí o limite por igreja.
  */
-export async function geocodeAddress(input: z.input<typeof geocodeSchema>) {
-  return secureAction("celulas", geocodeSchema, input, async (e, { church }) => {
+export async function geocodeAddress(input: z.input<typeof enderecoSchema>) {
+  return secureAction("celulas", enderecoSchema, input, async (e, { church }) => {
     await limitar("geocodificacao", church.id)
     const p = await geocodeEndereco(e)
     if (!p) throw new ActionError("Não encontramos esse endereço. Clique no mapa para marcar a casa.")

@@ -5,6 +5,9 @@ import { ArrowDownCircle, ArrowUpCircle, Plus, Printer, Target, Trash2, Wallet }
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
+import { AccessGuard } from "@/components/app/access-guard"
+import { fluxoConfig, fluxoMensal, fluxoTooltip, somar } from "@/components/app/fluxo"
+import { FormFooter } from "@/components/app/form-footer"
 import { MemberPicker } from "@/components/app/member-picker"
 import { PageHeader, StatCard } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
@@ -16,9 +19,8 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from "@/components/ui/chart"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
@@ -26,26 +28,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { MONTHS, MONTHS_LONG, dataDeHoje, formatAxisBRL, formatBRL, formatDate, hojeISO } from "@/lib/format"
-import { canRead, canWrite } from "@/lib/permissions"
-import { CATEGORIAS_ENTRADA, CATEGORIAS_SAIDA } from "@/lib/seed"
+import { FORMA_PAGAMENTO_LABEL, MONTHS_LONG, dataDeHoje, formatAxisBRL, formatBRL, formatDate, hojeISO, lerValor } from "@/lib/format"
+import { canWrite } from "@/lib/permissions"
+import { CATEGORIAS_ENTRADA, CATEGORIAS_SAIDA } from "@/lib/listas"
 import { useApp } from "@/lib/store"
 import type { Transaction, TransactionType } from "@/lib/types"
 import { transactionSchema } from "@/lib/validations"
 
-const fluxoConfig = {
-  entradas: { label: "Entradas", color: "var(--chart-1)" },
-  saidas: { label: "Saídas", color: "var(--chart-2)" },
-} satisfies ChartConfig
-
 const PIE_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"]
-const FORMAS: Transaction["formaPagamento"][] = ["pix", "dinheiro", "cartao", "transferencia", "boleto"]
-const FORMA_LABEL = { pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão", transferencia: "Transferência", boleto: "Boleto" }
-
-const META_CAMPANHA = 30000
-
-/** Aceita "1.234,56", "1234,56" e "1234.56". */
-const parseValor = (v: string) => Number(v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v)
+const FORMAS = Object.keys(FORMA_PAGAMENTO_LABEL) as Transaction["formaPagamento"][]
 
 function NovoLancamento({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const add = useApp((s) => s.addTransaction)
@@ -62,7 +53,7 @@ function NovoLancamento({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const lancamento = {
       tipo,
       categoria,
-      valor: parseValor(String(f.get("valor")).trim()),
+      valor: lerValor(String(f.get("valor"))),
       data: String(f.get("data")),
       descricao: String(f.get("descricao")).trim() || categoria,
       formaPagamento: forma,
@@ -114,7 +105,7 @@ function NovoLancamento({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 <FieldLabel>Forma</FieldLabel>
                 <Select value={forma} onValueChange={(v) => setForma(v as typeof forma)}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{FORMAS.map((f) => <SelectItem key={f} value={f}>{FORMA_LABEL[f]}</SelectItem>)}</SelectContent>
+                  <SelectContent>{FORMAS.map((f) => <SelectItem key={f} value={f}>{FORMA_PAGAMENTO_LABEL[f]}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
             </div>
@@ -130,17 +121,14 @@ function NovoLancamento({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <FieldError>{errors.descricao}</FieldError>
             </Field>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} />
         </form>
       </DialogContent>
     </Dialog>
   )
 }
 
-export default function FinanceiroPage() {
+function FinanceiroContent() {
   const transactions = useApp((s) => s.transactions)
   const members = useApp((s) => s.members)
   const remove = useApp((s) => s.removeTransaction)
@@ -158,19 +146,11 @@ export default function FinanceiroPage() {
   const meses = ano === anoAtual ? dataDeHoje().getMonth() + 1 : 12
   const prefixo = mes === "ano" ? `${ano}` : `${ano}-${mes.padStart(2, "0")}`
   const periodo = transactions.filter((t) => t.data.startsWith(prefixo))
-  const entradas = periodo.filter((t) => t.tipo === "entrada").reduce((a, t) => a + t.valor, 0)
-  const saidas = periodo.filter((t) => t.tipo === "saida").reduce((a, t) => a + t.valor, 0)
+  const entradas = somar(periodo, "entrada")
+  const saidas = somar(periodo, "saida")
   const dizimistas = new Set(periodo.filter((t) => t.categoria === "Dízimo" && t.membroId).map((t) => t.membroId)).size
 
-  const fluxo = MONTHS.slice(0, meses).map((m, i) => {
-    const k = `${ano}-${String(i + 1).padStart(2, "0")}`
-    const doMes = transactions.filter((t) => t.data.startsWith(k))
-    return {
-      mes: m,
-      entradas: doMes.filter((t) => t.tipo === "entrada").reduce((a, t) => a + t.valor, 0),
-      saidas: doMes.filter((t) => t.tipo === "saida").reduce((a, t) => a + t.valor, 0),
-    }
-  })
+  const fluxo = fluxoMensal(transactions, ano, meses)
 
   const porCategoria = (tipo: TransactionType) => {
     const map = new Map<string, number>()
@@ -179,16 +159,8 @@ export default function FinanceiroPage() {
   }
   const catEntrada = porCategoria("entrada")
   const catSaida = porCategoria("saida")
-  const campanha = transactions.filter((t) => t.categoria === "Campanha" && t.data.startsWith(`${ano}`)).reduce((a, t) => a + t.valor, 0)
+  const campanhas = transactions.filter((t) => t.tipo === "entrada" && t.categoria === "Campanha" && t.data.startsWith(`${ano}`))
   const lista = periodo.filter((t) => filtroTipo === "todos" || t.tipo === filtroTipo)
-
-  if (!canRead(papel, "financeiro"))
-    return (
-      <>
-        <PageHeader title="Financeiro" />
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Sua função não tem acesso ao financeiro.</CardContent></Card>
-      </>
-    )
 
   return (
     <>
@@ -229,9 +201,7 @@ export default function FinanceiroPage() {
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="mes" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} width={40} tickFormatter={formatAxisBRL} />
-                <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
-                  <div className="flex w-full justify-between gap-4"><span className="text-muted-foreground">{fluxoConfig[n as keyof typeof fluxoConfig].label}</span><span className="font-mono">{formatBRL(Number(v))}</span></div>
-                )} />} />
+                {fluxoTooltip()}
                 <ChartLegend content={<ChartLegendContent />} />
                 <Bar dataKey="entradas" fill="var(--color-entradas)" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="saidas" fill="var(--color-saidas)" radius={[6, 6, 0, 0]} />
@@ -268,13 +238,14 @@ export default function FinanceiroPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Campanha: construção do anexo</CardTitle>
-            <CardDescription>Meta de {formatBRL(META_CAMPANHA)} em {ano}</CardDescription>
+            <CardTitle>Campanhas</CardTitle>
+            <CardDescription>Entradas da categoria Campanha em {ano}</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="font-heading text-3xl font-semibold">{formatBRL(campanha)}</p>
-            <Progress value={Math.min(100, (campanha / META_CAMPANHA) * 100)} className="mt-3" />
-            <p className="mt-2 text-sm text-muted-foreground">{Math.round((campanha / META_CAMPANHA) * 100)}% da meta</p>
+            <p className="font-heading text-3xl font-semibold">{formatBRL(somar(campanhas, "entrada"))}</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {campanhas.length === 0 ? "Nenhum lançamento neste ano." : `${campanhas.length} ${campanhas.length === 1 ? "lançamento" : "lançamentos"}`}
+            </p>
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
@@ -322,12 +293,12 @@ export default function FinanceiroPage() {
                     {t.membroId && <p className="text-xs text-muted-foreground">{nomes.get(t.membroId)}</p>}
                   </TableCell>
                   <TableCell className="hidden md:table-cell"><Badge variant="secondary">{t.categoria}</Badge></TableCell>
-                  <TableCell className="hidden md:table-cell">{FORMA_LABEL[t.formaPagamento]}</TableCell>
+                  <TableCell className="hidden md:table-cell">{FORMA_PAGAMENTO_LABEL[t.formaPagamento]}</TableCell>
                   <TableCell className={`text-right font-mono ${t.tipo === "entrada" ? "text-success" : "text-destructive"}`}>
                     {t.tipo === "entrada" ? "+" : "−"} {formatBRL(t.valor)}
                   </TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon-sm" className="opacity-0 group-hover:opacity-100" aria-label="Excluir" hidden={!pode} onClick={() => confirm("Excluir lançamento?") && notify(remove(t.id), "Lançamento excluído")}>
+                    <Button variant="ghost" size="icon-sm" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" aria-label="Excluir" hidden={!pode} onClick={() => confirm("Excluir lançamento?") && notify(remove(t.id), "Lançamento excluído")}>
                       <Trash2 />
                     </Button>
                   </TableCell>
@@ -340,5 +311,13 @@ export default function FinanceiroPage() {
 
       <NovoLancamento key={String(open)} open={open && pode} onOpenChange={setOpen} />
     </>
+  )
+}
+
+export default function FinanceiroPage() {
+  return (
+    <AccessGuard area="financeiro" title="Financeiro">
+      <FinanceiroContent />
+    </AccessGuard>
   )
 }

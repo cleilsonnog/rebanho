@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { dataDeHoje } from "@/lib/format"
+import { dataDeHoje, semAcento } from "@/lib/format"
 import { useApp } from "@/lib/store"
 
 function CarteirinhasContent() {
@@ -29,7 +29,7 @@ function CarteirinhasContent() {
   const origin = typeof window === "undefined" ? "" : window.location.origin
 
   const preview = members.find((m) => m.id === selected[0])
-  const lista = elegiveis.filter((m) => m.nome.toLowerCase().includes(q.toLowerCase()))
+  const lista = elegiveis.filter((m) => semAcento(m.nome).includes(semAcento(q)))
   const escolhidos = members.filter((m) => selected.includes(m.id))
   const url = (id: string) => `${origin}/verificar/${id}`
 

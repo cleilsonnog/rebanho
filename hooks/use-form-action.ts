@@ -9,7 +9,7 @@ import { check, type FieldErrors } from "@/lib/validations"
 
 /** Mostra o erro de uma ação sem formulário (ex.: excluir). Devolve se deu certo. */
 export async function notify<T>(p: Promise<ActionResult<T>>, sucesso?: string) {
-  const r = await p
+  const r = await p.catch(() => ({ ok: false as const, error: "Sem conexão com o servidor. Tente de novo." }))
   if (r.ok) {
     if (sucesso) toast.success(sucesso)
   } else toast.error(r.error)

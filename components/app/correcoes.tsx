@@ -7,11 +7,9 @@ import { MemberAvatar } from "@/components/app/member-avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { notify } from "@/hooks/use-form-action"
-import { formatDate } from "@/lib/format"
+import { diaDe, formatDate, linhaEndereco } from "@/lib/format"
 import { useApp } from "@/lib/store"
-import type { Endereco, Member, MemberCorrection } from "@/lib/types"
-
-const linhaEndereco = (e: Endereco) => [e.rua && `${e.rua}, ${e.numero}`, e.bairro, e.cidade && `${e.cidade}/${e.uf}`, e.cep].filter(Boolean).join(" · ") || "—"
+import type { Member, MemberCorrection } from "@/lib/types"
 
 function Mudanca({ campo, de, para }: { campo: string; de: string; para: string }) {
   return (
@@ -34,7 +32,7 @@ function Pedido({ c, m }: { c: MemberCorrection; m: Member }) {
       <div className="flex flex-wrap items-center gap-2">
         <MemberAvatar nome={m.nome} className="size-7 text-[10px]" />
         <Link href={`/app/membros/${m.id}`} className="font-medium hover:underline">{m.nome}</Link>
-        <span className="text-xs text-muted-foreground">pediu em {formatDate(c.criadoEm.slice(0, 10))}</span>
+        <span className="text-xs text-muted-foreground">pediu em {formatDate(diaDe(c.criadoEm))}</span>
       </div>
       {c.telefone !== undefined && <Mudanca campo="Telefone" de={m.telefone} para={c.telefone} />}
       {c.email !== undefined && <Mudanca campo="E-mail" de={m.email} para={c.email} />}

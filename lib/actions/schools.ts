@@ -16,7 +16,7 @@ import {
   toSchoolLesson,
   turmasDoProfessor,
 } from "../data"
-import { SITUACAO_ALUNO_LABEL, formatDate } from "../format"
+import { SITUACAO_ALUNO_LABEL, formatDate, hojeISO } from "../format"
 import { enrollmentSchema, idSchema, schoolClassSchema, schoolLessonSchema, schoolSchema } from "../validations"
 
 // Escolas e turmas são montadas pela secretaria (área "escolas"); a presença das aulas é lançada por ela
@@ -95,7 +95,7 @@ export async function setEnrollment(input: z.input<typeof enrollmentSchema>) {
     const t = await turma(session, turmaId, {})
     const aluno = t.students.find((s) => s.member.id === membroId)
     if (!aluno) throw new ActionError("Essa pessoa não é aluna desta turma.")
-    const data = situacao === "concluido" ? toDate(concluidoEm ?? new Date().toISOString().slice(0, 10)) : null
+    const data = situacao === "concluido" ? toDate(concluidoEm ?? hojeISO()) : null
     await db.schoolEnrollment.update({
       where: { classId_memberId: { classId: t.id, memberId: membroId } },
       data: { situacao, concluidoEm: data },

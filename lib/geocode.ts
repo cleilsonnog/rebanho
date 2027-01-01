@@ -1,6 +1,7 @@
 import "server-only"
 
 import { db } from "./db"
+import { semAcento } from "./format"
 import type { Endereco } from "./types"
 
 // Posição no mapa a partir do endereço, com serviços grátis: Nominatim (OpenStreetMap) e BrasilAPI.
@@ -37,7 +38,7 @@ async function porCep(cep: string): Promise<Ponto | null> {
 }
 
 /** Distância aproximada em km entre dois pontos (suficiente para comparar posições na mesma cidade). */
-export function distanciaKm(a: Ponto, b: Ponto) {
+function distanciaKm(a: Ponto, b: Ponto) {
   const kmLat = 111
   const kmLng = 111 * Math.cos((a.lat * Math.PI) / 180)
   return Math.hypot((a.lat - b.lat) * kmLat, (a.lng - b.lng) * kmLng)
@@ -62,15 +63,8 @@ export async function geocodeEndereco(e: Endereco): Promise<(Ponto & { precisao:
   return null
 }
 
-const normalizar = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim()
-
 export const chaveBairro = (e: Pick<Endereco, "bairro" | "cidade" | "uf">) =>
-  [e.bairro, e.cidade, e.uf].map(normalizar).join("|")
+  [e.bairro, e.cidade, e.uf].map(semAcento).join("|")
 
 /** Centro de cada bairro já guardado no banco (sem consultar a internet). `null` = já tentado, não achado. */
 export async function bairrosGuardados(chaves: string[]) {

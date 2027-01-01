@@ -35,6 +35,8 @@ const LEITURA_RESTRITA: Partial<Record<Area, UserRole[]>> = {
   mapa: CUIDADO_PASTORAL,
   visitas: CUIDADO_PASTORAL,
   certificados: CUIDADO_PASTORAL,
+  whatsapp: ["admin"],
+  configuracoes: ["admin"],
   // O líder de célula só recebe as células que lidera (lib/data.ts › cellScope).
   celulas: [...CUIDADO_PASTORAL, "lider"],
 }

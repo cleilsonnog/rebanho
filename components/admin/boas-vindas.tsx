@@ -37,7 +37,7 @@ export function BoasVindas({ id, nome, admin, telefone, enviada }: {
   const router = useRouter()
   const [aberto, setAberto] = React.useState(false)
   const [texto, setTexto] = React.useState(() => mensagem(admin.nome, nome))
-  const zap = telefone.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")
+  const zap = telefone.trim()
 
   // Abre a mensagem antes de registrar: o navegador bloqueia janela aberta depois de uma espera.
   async function enviar(canal: "email" | "whatsapp" | "copia") {

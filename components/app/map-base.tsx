@@ -7,7 +7,7 @@ import { Marker, Popup, TileLayer, useMap } from "react-leaflet"
 import type { Church } from "@/lib/types"
 
 /** Sem endereço da igreja nem pinos, o mapa mostra o Brasil inteiro. */
-export const BRASIL: [number, number] = [-14.235, -51.925]
+const BRASIL: [number, number] = [-14.235, -51.925]
 
 export const temPosicao = (p: { lat: number; lng: number }) => p.lat !== 0 || p.lng !== 0
 

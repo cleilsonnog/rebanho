@@ -7,7 +7,7 @@ import { aniversariantesDaSemana, dataDeHoje, hojeISO } from "@/lib/format"
 import type { Church } from "@/lib/generated/prisma/client"
 import { acharCabecalho, contarFamilias, detectarColunas, emLotes, lerData, lerTelefones, marcarRepetidos, montarPessoas, type Contexto } from "@/lib/importacao"
 import { PlanilhaInvalida, lerPlanilha } from "@/lib/planilha"
-import { CARGOS, MINISTERIOS } from "@/lib/seed"
+import { CARGOS, MINISTERIOS } from "@/lib/listas"
 
 import { PREFIXO, apagarIgrejasDeTeste, criarUsuario, logar, membro } from "./helpers"
 

@@ -5,13 +5,13 @@ import dynamic from "next/dynamic"
 import { Loader2, LocateFixed } from "lucide-react"
 import { toast } from "sonner"
 
+import { FormFooter } from "@/components/app/form-footer"
 import { MembersMultiPicker } from "@/components/app/members-multi-picker"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -388,22 +388,7 @@ export function CellFormDialog({
               </div>
             </div>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending
-                ? "Salvando…"
-                : cell
-                  ? "Salvar alterações"
-                  : "Criar célula"}
-            </Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} label={cell ? "Salvar alterações" : "Criar célula"} />
         </form>
       </DialogContent>
     </Dialog>

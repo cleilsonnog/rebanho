@@ -24,7 +24,7 @@ export const PLANOS: Plano[] = [
 export const DIAS_TOLERANCIA = 30
 
 /** Quantos dias antes do fim do plano pago começam os avisos. */
-export const DIAS_AVISO = 7
+const DIAS_AVISO = 7
 
 export const planoPorId = (id: PlanoId) => PLANOS.find((p) => p.id === id)!
 

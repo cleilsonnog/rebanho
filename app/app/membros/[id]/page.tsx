@@ -6,6 +6,7 @@ import { useParams } from "next/navigation"
 import { ArrowLeft, Award, CalendarClock, GraduationCap, HeartHandshake, Copy, Home, IdCard, KeyRound, MapPin, MessageCircle, Pencil, Phone, Mail, Unlink, Users } from "lucide-react"
 import { toast } from "sonner"
 
+import { Info } from "@/components/app/info"
 import { FamilyFormDialog } from "@/components/app/family-form"
 import { MemberAvatar, StatusBadge } from "@/components/app/member-avatar"
 import { Badge } from "@/components/ui/badge"
@@ -14,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify } from "@/hooks/use-form-action"
-import { ESTADO_CIVIL_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, formatBRL, formatDate, idade, whatsappLink } from "@/lib/format"
+import { ESTADO_CIVIL_LABEL, FORMA_PAGAMENTO_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, formatBRL, formatDate, hojeISO, idade, linhaEndereco, whatsappLink } from "@/lib/format"
 import { canRead, canWrite, memberScope } from "@/lib/permissions"
 import { linkDaIgreja } from "@/lib/links"
 import { useApp, useMember } from "@/lib/store"
@@ -139,15 +140,6 @@ function PortalCard({ m }: { m: Member }) {
   )
 }
 
-function Info({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-medium">{children || "—"}</p>
-    </div>
-  )
-}
-
 export default function MembroPage() {
   const { id } = useParams<{ id: string }>()
   const m = useMember(id)
@@ -176,7 +168,8 @@ export default function MembroPage() {
   const minhasVisitas = visits.filter((v) => v.membroId === m.id)
   const meusDizimos = transactions.filter((t) => t.membroId === m.id)
   const meusCertificados = certificates.filter((c) => c.membroId === m.id)
-  const totalAno = meusDizimos.reduce((a, t) => a + t.valor, 0)
+  const ano = hojeISO().slice(0, 4)
+  const totalAno = meusDizimos.filter((t) => t.data.startsWith(ano)).reduce((a, t) => a + t.valor, 0)
 
   return (
     <>
@@ -267,15 +260,11 @@ export default function MembroPage() {
               <CardContent className="text-sm text-muted-foreground">Sua função não tem acesso a endereço e contato.</CardContent>
             ) : (
             <CardContent className="space-y-3 text-sm">
-              <p className="flex items-center gap-2"><Phone className="size-4 text-muted-foreground" /> {m.telefone}</p>
+              <p className="flex items-center gap-2"><Phone className="size-4 text-muted-foreground" /> {m.telefone || "—"}</p>
               <p className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" /> {m.email || "—"}</p>
               <p className="flex items-start gap-2">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <span>
-                  {m.endereco.rua}, {m.endereco.numero}<br />
-                  {m.endereco.bairro} · {m.endereco.cidade}/{m.endereco.uf}<br />
-                  CEP {m.endereco.cep}
-                </span>
+                <span>{linhaEndereco(m.endereco) || "—"}</span>
               </p>
               {ve("mapa") && (
                 <Button variant="outline" size="sm" className="w-full" asChild>
@@ -319,8 +308,8 @@ export default function MembroPage() {
         <TabsContent value="contribuicoes">
           <Card>
             <CardHeader>
-              <CardTitle>Dízimos em 2026</CardTitle>
-              <p className="text-sm text-muted-foreground">{meusDizimos.length} lançamentos · total {formatBRL(totalAno)}</p>
+              <CardTitle>Contribuições</CardTitle>
+              <p className="text-sm text-muted-foreground">Total em {ano}: {formatBRL(totalAno)} · {meusDizimos.length} {meusDizimos.length === 1 ? "lançamento" : "lançamentos"} ao todo</p>
             </CardHeader>
             <CardContent>
               {meusDizimos.length === 0 ? (
@@ -335,7 +324,7 @@ export default function MembroPage() {
                       <TableRow key={t.id}>
                         <TableCell>{formatDate(t.data)}</TableCell>
                         <TableCell>{t.categoria}</TableCell>
-                        <TableCell className="capitalize">{t.formaPagamento}</TableCell>
+                        <TableCell>{FORMA_PAGAMENTO_LABEL[t.formaPagamento]}</TableCell>
                         <TableCell className="text-right font-mono">{formatBRL(t.valor)}</TableCell>
                       </TableRow>
                     ))}

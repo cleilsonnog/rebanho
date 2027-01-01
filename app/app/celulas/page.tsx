@@ -41,7 +41,7 @@ function CelulasPageContent() {
   const members = useApp((s) => s.members)
   const pode = useApp((s) => canWrite(s.me.papel, "celulas"))
   const me = useApp((s) => s.me)
-  const podeEstudo = useApp((s) => canWrite(s.me.papel, "estudos"))
+  const podeEstudo = useApp((s) => canWrite(s.me.papel, "estudos") && !s.me.congregacao)
   const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(hojeISO())))
   const [open, setOpen] = React.useState(false)
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])

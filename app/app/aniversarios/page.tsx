@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { MONTHS_LONG, aniversariantesDaSemana, dataDeHoje, daysUntilBirthday, parseISO, whatsappLink } from "@/lib/format"
+import { MONTHS_LONG, aniversariantesDaSemana, dataDeHoje, daysUntilBirthday, mensagemPara, parseISO, whatsappLink } from "@/lib/format"
 import { useApp } from "@/lib/store"
 import type { Member } from "@/lib/types"
 
@@ -29,7 +29,7 @@ function Row({ m, dias, data, tipo, mensagem }: { m: Member; dias: number; data:
       <div className="min-w-0 flex-1">
         <Link href={`/app/membros/${m.id}`} className="block truncate font-medium hover:underline">{m.nome}</Link>
         <p className="text-xs text-muted-foreground">
-          {tipo === "nascimento" ? `${anos} anos` : `${anos} ano(s) de batismo`} · {m.congregacao}
+          {[tipo === "nascimento" ? `${anos} anos` : `${anos} ano(s) de batismo`, m.congregacao].filter(Boolean).join(" · ")}
         </p>
       </div>
       {dias === 0 ? <Badge>Hoje</Badge> : dias <= 7 ? <Badge variant="secondary">em {dias}d</Badge> : null}
@@ -51,8 +51,7 @@ export default function AniversariosPage() {
   const [mes, setMes] = React.useState(String(dataDeHoje().getMonth()))
 
   const ativos = members.filter((m) => m.status !== "transferido")
-  const msg = (m: Member) =>
-    whatsapp.mensagemAniversario.replace("{nome}", m.nome.split(" ")[0]).replace("{igreja}", church.nome)
+  const msg = (m: Member) => mensagemPara(whatsapp.mensagemAniversario, m.nome, church.nome)
 
   const semana = aniversariantesDaSemana(members)
   const doMes = ativos

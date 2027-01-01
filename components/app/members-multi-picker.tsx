@@ -8,6 +8,7 @@ import { MemberAvatar } from "@/components/app/member-avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { semAcento } from "@/lib/format"
 import { useApp } from "@/lib/store"
 
 /** Escolhe várias pessoas (ex.: o casal de líderes). `hint` mostra uma observação ao lado do nome. */
@@ -32,7 +33,7 @@ export function MembersMultiPicker({
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
   const fora = new Set(exclude)
   const list = members
-    .filter((m) => m.status !== "transferido" && !fora.has(m.id) && m.nome.toLowerCase().includes(q.toLowerCase()))
+    .filter((m) => m.status !== "transferido" && !fora.has(m.id) && semAcento(m.nome).includes(semAcento(q)))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .slice(0, 40)
   const cheio = max !== undefined && value.length >= max

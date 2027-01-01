@@ -21,6 +21,8 @@ const AREAS: Record<string, string> = {
   celulas: "Células",
   reunioes: "Reuniões",
   estudos: "Estudos",
+  escolas: "Escolas",
+  aulas: "Aulas",
   agenda: "Agenda",
   certificados: "Certificados",
   financeiro: "Financeiro",
@@ -32,6 +34,9 @@ const AREAS: Record<string, string> = {
 const quando = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
 
+const buscar = (area: string, depoisDe?: string) =>
+  listarHistorico({ depoisDe, area: area === "todas" ? undefined : area }).catch(() => ({ ok: false as const, error: "Sem conexão com o servidor. Tente de novo." }))
+
 /** Quem mudou o quê e quando (lib/audit.ts). Carrega 50 por vez, direto do servidor. */
 export function HistoricoSettings() {
   const [area, setArea] = React.useState("todas")
@@ -39,9 +44,7 @@ export function HistoricoSettings() {
   const [temMais, setTemMais] = React.useState(false)
   const [carregando, setCarregando] = React.useState(true)
 
-  const buscar = (depoisDe?: string) => listarHistorico({ depoisDe, area: area === "todas" ? undefined : area })
-
-  function mostrar(r: Awaited<ReturnType<typeof listarHistorico>>, juntar: boolean) {
+  function mostrar(r: Awaited<ReturnType<typeof buscar>>, juntar: boolean) {
     setCarregando(false)
     if (!r.ok) return void toast.error(r.error)
     setItens((atual) => (juntar ? [...atual, ...r.data.itens] : r.data.itens))
@@ -51,7 +54,7 @@ export function HistoricoSettings() {
   // Primeira página: ao abrir a aba e a cada troca de área (resposta de um filtro antigo é ignorada).
   React.useEffect(() => {
     let atual = true
-    listarHistorico({ area: area === "todas" ? undefined : area }).then((r) => atual && mostrar(r, false))
+    buscar(area).then((r) => atual && mostrar(r, false))
     return () => {
       atual = false
     }
@@ -64,7 +67,7 @@ export function HistoricoSettings() {
 
   async function carregarMais() {
     setCarregando(true)
-    mostrar(await buscar(itens.at(-1)?.id), true)
+    mostrar(await buscar(area, itens.at(-1)?.id), true)
   }
 
   return (

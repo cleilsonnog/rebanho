@@ -7,6 +7,7 @@ import { Award, Download, LogOut, PenLine, Printer, RotateCcw, Share } from "luc
 import { toast } from "sonner"
 
 import { Certificate } from "@/components/app/certificate"
+import { FormFooter } from "@/components/app/form-footer"
 import { MemberCardBack, MemberCardFront } from "@/components/app/member-card"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -15,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useFormAction } from "@/hooks/use-form-action"
 import { requestCorrection } from "@/lib/actions/portal-member"
-import { formatDate } from "@/lib/format"
+import { diaDe, formatDate } from "@/lib/format"
 import type { Church, Endereco, IssuedCertificate, Member } from "@/lib/types"
 import { correctionSchema } from "@/lib/validations"
 
@@ -168,7 +169,7 @@ export function PedirCorrecao({ m, igrejaId, pendente }: { m: Member; igrejaId?:
     <>
       <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <p className="text-xs text-muted-foreground">
-          {pendente ? `Pedido de correção enviado em ${formatDate(pendente.slice(0, 10))}, esperando a secretaria.` : "Algum dado errado ou desatualizado?"}
+          {pendente ? `Pedido de correção enviado em ${formatDate(diaDe(pendente))}, esperando a secretaria.` : "Algum dado errado ou desatualizado?"}
         </p>
         <Button size="sm" variant="outline" onClick={() => { setD(inicial()); setOpen(true) }}>
           <PenLine /> {pendente ? "Mudar o pedido" : "Pedir correção"}
@@ -218,10 +219,7 @@ export function PedirCorrecao({ m, igrejaId, pendente }: { m: Member; igrejaId?:
               </Field>
             </FieldGroup>
             <p className="mt-3 text-xs text-muted-foreground">Se mudar o e-mail, o novo passa a ser o do seu login no portal quando a secretaria aprovar.</p>
-            <DialogFooter className="mt-4">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={pending}>{pending ? "Enviando…" : "Enviar pedido"}</Button>
-            </DialogFooter>
+            <FormFooter pending={pending} onCancel={() => setOpen(false)} label="Enviar pedido" salvando="Enviando…" />
           </form>
         </DialogContent>
       </Dialog>

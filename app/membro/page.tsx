@@ -8,10 +8,11 @@ import { CalendarDays, CircleAlert, Gift, GraduationCap, HeartHandshake, IdCard,
 
 import { Logo, LogoMark } from "@/components/brand"
 import { LogoImg } from "@/components/app/church-logo"
+import { Info } from "@/components/app/info"
 import { Carteirinha, Certificados, InstalarApp, PedirCorrecao, SairButton } from "@/components/portal/portal-client"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ESTADO_CIVIL_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, formatDate } from "@/lib/format"
+import { ESTADO_CIVIL_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, dataDeHoje, formatDate, linhaEndereco } from "@/lib/format"
 import { db } from "@/lib/db"
 import { carregarPortal, resolverAcesso } from "@/lib/portal"
 import { contaLogada } from "@/lib/login"
@@ -36,7 +37,6 @@ export async function generateMetadata({ searchParams }: { searchParams: Busca }
 
 export const viewport: Viewport = { themeColor: "#5f3cc5" }
 
-
 function Aviso({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-6 text-center">
@@ -44,15 +44,6 @@ function Aviso({ children }: { children: React.ReactNode }) {
       <CircleAlert className="size-12 text-muted-foreground" />
       <div className="max-w-sm space-y-2 text-muted-foreground">{children}</div>
       <SairButton />
-    </div>
-  )
-}
-
-function Info({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-medium">{children || "—"}</p>
     </div>
   )
 }
@@ -141,13 +132,13 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
 
         <div>
           <h1 className="font-heading text-2xl font-semibold">Olá, {m.nome.split(" ")[0]}!</h1>
-          <p className="text-sm text-muted-foreground">{m.cargo} · {m.congregacao} · {STATUS_LABEL[m.status]}</p>
+          <p className="text-sm text-muted-foreground">{[m.cargo, m.congregacao, STATUS_LABEL[m.status]].filter(Boolean).join(" · ")}</p>
         </div>
 
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><IdCard className="size-5 text-primary" /> Carteirinha</CardTitle></CardHeader>
           <CardContent>
-            <Carteirinha m={m} church={church} url={`${origin}/verificar/${m.id}`} validade={`12/${new Date().getFullYear() + 1}`} />
+            <Carteirinha m={m} church={church} url={`${origin}/verificar/${m.id}`} validade={`12/${dataDeHoje().getFullYear() + 1}`} />
           </CardContent>
         </Card>
 
@@ -159,9 +150,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
             <Info label="Telefone">{m.telefone}</Info>
             <Info label="E-mail">{m.email}</Info>
             <div className="col-span-2">
-              <Info label="Endereço">
-                {m.endereco.rua && `${m.endereco.rua}, ${m.endereco.numero} · ${m.endereco.bairro} · ${m.endereco.cidade}/${m.endereco.uf}`}
-              </Info>
+              <Info label="Endereço">{linhaEndereco(m.endereco)}</Info>
             </div>
             <Info label="Membro desde">{formatDate(m.membroDesde)}</Info>
             <Info label="Batismo">{m.batizado ? (m.dataBatismo ? formatDate(m.dataBatismo) : "Batizado(a), sem a data") : "Não batizado(a)"}</Info>

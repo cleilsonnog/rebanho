@@ -5,7 +5,7 @@ import { Logo } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { contatoWhatsApp } from "@/lib/contato"
 import { FEATURES } from "@/lib/features"
-import { whatsappLink } from "@/lib/format"
+import { hojeISO, whatsappLink } from "@/lib/format"
 
 export function SiteFooter() {
   const contato = contatoWhatsApp()
@@ -47,7 +47,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground">
-          © 2026 Cada Ovelha. Dados tratados conforme a LGPD.
+          © {hojeISO().slice(0, 4)} Cada Ovelha. Dados tratados conforme a LGPD.
         </p>
       </div>
     </footer>

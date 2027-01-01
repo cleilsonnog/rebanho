@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { CalendarCheck, CalendarClock, HeartHandshake, Plus, Trash2, UserMinus } from "lucide-react"
 import { toast } from "sonner"
 
+import { FormFooter } from "@/components/app/form-footer"
 import { AccessGuard } from "@/components/app/access-guard"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { MemberPicker } from "@/components/app/member-picker"
@@ -13,25 +14,33 @@ import { PageHeader, StatCard } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { dataDeHoje, formatDate, hojeISO, parseISO } from "@/lib/format"
+import { MONTHS_LONG, dataDeHoje, formatDate, hojeISO, parseISO } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
-import { MOTIVOS_VISITA } from "@/lib/seed"
+import { MOTIVOS_VISITA } from "@/lib/listas"
 import { useApp } from "@/lib/store"
 import { visitSchema } from "@/lib/validations"
 
-const RESPONSAVEIS = ["Pr. Samuel Rocha", "Pra. Débora Rocha", "Pb. André Lima", "Ev. Paulo Mendes"]
+/** Quem já aparece como responsável em alguma visita da igreja, em ordem. */
+function useResponsaveis() {
+  const visits = useApp((s) => s.visits)
+  return React.useMemo(() => [...new Set(visits.map((v) => v.responsavel))].sort((a, b) => a.localeCompare(b, "pt-BR")), [visits])
+}
 
 function NovaVisitaDialog({ open, onOpenChange, membroInicial }: { open: boolean; onOpenChange: (o: boolean) => void; membroInicial?: string }) {
   const addVisit = useApp((s) => s.addVisit)
   const [membroId, setMembroId] = React.useState(membroInicial)
   const [motivo, setMotivo] = React.useState<string>(MOTIVOS_VISITA[0])
-  const [responsavel, setResponsavel] = React.useState(RESPONSAVEIS[0])
+  // Sugestões: quem está usando, o pastor da igreja e quem já fez visitas. Dá para escrever qualquer nome.
+  const eu = useApp((s) => s.me.nome)
+  const pastor = useApp((s) => s.church.pastor)
+  const jaVisitaram = useResponsaveis()
+  const [responsavel, setResponsavel] = React.useState(eu)
   const { errors, pending, submit, invalid } = useFormAction()
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -80,11 +89,20 @@ function NovaVisitaDialog({ open, onOpenChange, membroInicial }: { open: boolean
               </Field>
             </div>
             <Field>
-              <FieldLabel>Responsável</FieldLabel>
-              <Select value={responsavel} onValueChange={setResponsavel}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{RESPONSAVEIS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
-              </Select>
+              <FieldLabel htmlFor="responsavel">Responsável</FieldLabel>
+              <Input
+                {...invalid("responsavel")}
+                id="responsavel"
+                list="responsaveis"
+                required
+                placeholder="Quem fez a visita"
+                value={responsavel}
+                onChange={(e) => setResponsavel(e.target.value)}
+              />
+              <datalist id="responsaveis">
+                {[...new Set([eu, pastor, ...jaVisitaram].filter(Boolean))].map((r) => <option key={r} value={r} />)}
+              </datalist>
+              <FieldError>{errors.responsavel}</FieldError>
             </Field>
             <Field>
               <FieldLabel htmlFor="notas">Anotações</FieldLabel>
@@ -97,10 +115,7 @@ function NovaVisitaDialog({ open, onOpenChange, membroInicial }: { open: boolean
               <FieldError>{errors.proximaVisita}</FieldError>
             </Field>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : "Salvar visita"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} label="Salvar visita" />
         </form>
       </DialogContent>
     </Dialog>
@@ -111,6 +126,7 @@ function VisitasContent() {
   const params = useSearchParams()
   const [open, setOpen] = React.useState(params.get("nova") === "1")
   const [resp, setResp] = React.useState("todos")
+  const responsaveis = useResponsaveis()
   const visits = useApp((s) => s.visits)
   const members = useApp((s) => s.members)
   const removeVisit = useApp((s) => s.removeVisit)
@@ -131,7 +147,7 @@ function VisitasContent() {
       </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Visitas em outubro" value={doMes} icon={CalendarCheck} />
+        <StatCard label={`Visitas em ${MONTHS_LONG[dataDeHoje().getMonth()].toLowerCase()}`} value={doMes} icon={CalendarCheck} />
         <StatCard label="Visitas agendadas" value={agendadas.length} icon={CalendarClock} tone="highlight" />
         <StatCard label="Afastados sem visita (60 dias)" value={afastadosSemVisita} icon={UserMinus} tone="destructive" />
       </div>
@@ -144,11 +160,12 @@ function VisitasContent() {
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos responsáveis</SelectItem>
-                {RESPONSAVEIS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                {responsaveis.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>
           </CardHeader>
           <CardContent className="space-y-3">
+            {lista.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma visita registrada.</p>}
             {lista.map((v) => {
               const m = byId.get(v.membroId)
               if (!m) return null
@@ -161,7 +178,7 @@ function VisitasContent() {
                         <Link href={`/app/membros/${m.id}`} className="font-medium hover:underline">{m.nome}</Link>
                         <Badge variant="secondary">{v.motivo}</Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">{formatDate(v.data)} · {v.responsavel} · {m.endereco.bairro}</p>
+                      <p className="text-xs text-muted-foreground">{[formatDate(v.data), v.responsavel, m.endereco.bairro].filter(Boolean).join(" · ")}</p>
                       <p className="mt-2 text-sm">{v.notas}</p>
                       {v.proximaVisita && (
                         <p className="mt-2 flex items-center gap-1 text-xs text-primary"><CalendarClock className="size-3.5" /> Próxima visita {formatDate(v.proximaVisita)}</p>
@@ -171,7 +188,7 @@ function VisitasContent() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="opacity-0 group-hover:opacity-100"
+                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                         aria-label="Excluir visita"
                         onClick={() => confirm("Excluir esta visita?") && notify(removeVisit(v.id), "Visita excluída")}
                       >

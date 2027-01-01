@@ -1,5 +1,4 @@
 import type {
-  AppUser,
   Church,
   ChurchEvent,
   IssuedCertificate,
@@ -8,6 +7,7 @@ import type {
   Visit,
   WhatsAppSettings,
 } from "./types"
+import { CARGOS, MINISTERIOS, MOTIVOS_VISITA } from "./listas"
 
 // PRNG determinístico para que os dados de exemplo sejam sempre os mesmos.
 function mulberry32(seed: number) {
@@ -46,7 +46,7 @@ const sobrenomes = [
 ] as const
 
 // Bairros de Goiânia com coordenadas aproximadas do centro de cada um.
-export const BAIRROS = [
+const BAIRROS = [
   { nome: "Setor Bueno", lat: -16.7063, lng: -49.2725 },
   { nome: "Setor Oeste", lat: -16.6814, lng: -49.2696 },
   { nome: "Jardim América", lat: -16.7158, lng: -49.2847 },
@@ -60,13 +60,7 @@ export const BAIRROS = [
 ] as const
 const ruas = ["Rua T-", "Av. T-", "Rua C-", "Rua 1", "Av. República do Líbano", "Rua 9", "Av. 85", "Rua S-"] as const
 
-export const CONGREGACOES = ["Sede", "Congregação Leste", "Congregação Sul"] as const
-export const CARGOS = ["Membro", "Diácono", "Diaconisa", "Presbítero", "Evangelista", "Pastor", "Missionária", "Líder de Jovens", "Professor EBD"] as const
-export const MINISTERIOS = ["Louvor", "Infantil", "Jovens", "Intercessão", "Recepção", "Mídia", "Ação Social", "Casais", "Mulheres", "Homens", "EBD"] as const
-export const CATEGORIAS_ENTRADA = ["Dízimo", "Oferta", "Campanha", "Missões", "Doação"] as const
-export const CATEGORIAS_SAIDA = ["Aluguel", "Energia", "Água", "Internet", "Manutenção", "Ação Social", "Missões", "Material", "Salários"] as const
-export const MOTIVOS_VISITA = ["Acompanhamento", "Enfermidade", "Visitante novo", "Membro afastado", "Aconselhamento", "Nascimento", "Luto"] as const
-export const TIPOS_CERTIFICADO = ["Batismo", "Apresentação de criança", "Conclusão de curso", "Participação em congresso", "Membresia", "Casamento"] as const
+const CONGREGACOES = ["Sede", "Congregação Leste", "Congregação Sul"] as const
 
 const TODAY = new Date("2026-10-24T12:00:00")
 
@@ -266,14 +260,6 @@ export const seedChurch: Omit<Church, "id"> = {
   lng: -49.2725,
   portal: { aniversariantes: true, colegasCelula: true },
 }
-
-export const seedUsers: AppUser[] = [
-  { id: "u1", nome: "Samuel Rocha", email: "pastor@montehermom.org", papel: "admin", ativo: true, pendente: false },
-  { id: "u2", nome: "Lídia Carvalho", email: "secretaria@montehermom.org", papel: "secretaria", ativo: true, pendente: false },
-  { id: "u3", nome: "Marcos Teixeira", email: "tesouraria@montehermom.org", papel: "tesouraria", ativo: true, pendente: false },
-  { id: "u4", nome: "Débora Rocha", email: "debora@montehermom.org", papel: "pastor", ativo: true, pendente: false },
-  { id: "u5", nome: "Caleb Nunes", email: "jovens@montehermom.org", papel: "lider", ativo: false, pendente: false },
-]
 
 export const seedWhatsApp: WhatsAppSettings = {
   conectado: false,

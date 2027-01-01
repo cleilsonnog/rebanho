@@ -71,7 +71,7 @@ function MapaContent() {
 
   const porBairro = React.useMemo(() => {
     const map = new Map<string, number>()
-    for (const m of filtered) map.set(m.endereco.bairro, (map.get(m.endereco.bairro) ?? 0) + 1)
+    for (const { endereco } of filtered) map.set(endereco.bairro || "Sem bairro", (map.get(endereco.bairro || "Sem bairro") ?? 0) + 1)
     return [...map.entries()].sort((a, b) => b[1] - a[1])
   }, [filtered])
 

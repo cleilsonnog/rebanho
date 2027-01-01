@@ -197,7 +197,7 @@ const professorDe = (user: P.ChurchUser): P.Prisma.SchoolClassWhereInput => ({
 })
 
 /** Turmas que o usuário vê: admin, secretaria e pastor, todas; os demais, só as que ensinam. */
-export function turmasVisiveis(user: P.ChurchUser): P.Prisma.SchoolClassWhereInput {
+function turmasVisiveis(user: P.ChurchUser): P.Prisma.SchoolClassWhereInput {
   return ["admin", "secretaria", "pastor"].includes(user.papel) ? {} : professorDe(user)
 }
 
@@ -258,7 +258,7 @@ export const toChurch = (r: P.Church, filiais: Filial[]): Church => ({
   portal: { aniversariantes: r.portalAniversariantes, colegasCelula: r.portalColegasCelula },
 })
 
-export const toCorrection = (r: P.MemberCorrection): MemberCorrection => ({
+const toCorrection = (r: P.MemberCorrection): MemberCorrection => ({
   id: r.id,
   membroId: r.memberId,
   telefone: r.telefone ?? undefined,

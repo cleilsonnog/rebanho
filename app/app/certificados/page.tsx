@@ -17,8 +17,8 @@ import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { formatDate, hojeISO } from "@/lib/format"
-import { TIPOS_CERTIFICADO } from "@/lib/seed"
+import { formatDate, hojeISO, semAcento } from "@/lib/format"
+import { TIPOS_CERTIFICADO } from "@/lib/listas"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import { certificatesSchema } from "@/lib/validations"
@@ -51,7 +51,7 @@ function CertificadosContent() {
   )
 
   const lista = members
-    .filter((m) => m.status !== "transferido" && m.nome.toLowerCase().includes(q.toLowerCase()))
+    .filter((m) => m.status !== "transferido" && semAcento(m.nome).includes(semAcento(q)))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
   const escolhidos = members.filter((m) => selected.includes(m.id))
   const preview = escolhidos[0] ?? lista[0]

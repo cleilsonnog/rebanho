@@ -5,7 +5,7 @@ import { db } from "./db"
 import type { Area } from "./permissions"
 
 /** Por quanto tempo o histórico fica guardado. Depois disso é apagado pela rotina semanal (cron do backup). */
-export const MESES_HISTORICO = 12
+const MESES_HISTORICO = 12
 
 /** Grava no histórico as alterações de uma ação que deu certo. Falha aqui não desfaz a ação: só fica no log do servidor. */
 export async function gravarHistorico({ church, user }: Session, area: Area | null, descricoes: string[]) {

@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { Clock, MessageCircle } from "lucide-react"
 
+import { AccessGuard } from "@/components/app/access-guard"
 import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,24 +12,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/hooks/use-form-action"
+import { mensagemPara } from "@/lib/format"
 import { useApp } from "@/lib/store"
 
 // Hoje: a mensagem de aniversário, enviada uma a uma pelo botão de Aniversários (abre o WhatsApp de quem clica).
 // Conectar o número da igreja, envio automático e em massa ainda não existem.
-export default function WhatsAppPage() {
+function WhatsAppContent() {
   const whatsapp = useApp((s) => s.whatsapp)
   const church = useApp((s) => s.church)
   const update = useApp((s) => s.updateWhatsApp)
-  const papel = useApp((s) => s.me.papel)
   const [mensagem, setMensagem] = React.useState(whatsapp.mensagemAniversario)
-
-  if (papel !== "admin")
-    return (
-      <>
-        <PageHeader title="WhatsApp" />
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Só o administrador da igreja acessa esta página.</CardContent></Card>
-      </>
-    )
 
   return (
     <>
@@ -47,7 +40,7 @@ export default function WhatsAppPage() {
               </Field>
               <div className="rounded-xl bg-[#e7f8e0] p-3 text-sm text-neutral-800 dark:bg-[#1f3a1a] dark:text-neutral-100">
                 <p className="mb-1 flex items-center gap-1 text-xs font-medium text-[#1c7d32] dark:text-[#7fd68d]"><MessageCircle className="size-3.5" /> Pré-visualização</p>
-                {mensagem.replace("{nome}", "Rebeca").replace("{igreja}", church.nome)}
+                {mensagemPara(mensagem, "Rebeca", church.nome)}
               </div>
               <Button onClick={() => notify(update({ mensagemAniversario: mensagem }), "Mensagem salva")}>Salvar mensagem</Button>
             </FieldGroup>
@@ -73,5 +66,13 @@ export default function WhatsAppPage() {
         </Card>
       </div>
     </>
+  )
+}
+
+export default function WhatsAppPage() {
+  return (
+    <AccessGuard area="whatsapp" title="WhatsApp">
+      <WhatsAppContent />
+    </AccessGuard>
   )
 }

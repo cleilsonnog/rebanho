@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { Copy, Database, Download, ImageUp, Loader2, MapPin, Plus, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { AccessGuard } from "@/components/app/access-guard"
 import { ChurchLogo } from "@/components/app/church-logo"
 import { ConviteEquipe } from "@/components/app/convite-equipe"
 import { FiliaisSettings } from "@/components/app/filiais-settings"
@@ -477,18 +478,9 @@ function DadosTab() {
 
 export default function ConfiguracoesPage() {
   const aba = useSearchParams().get("aba") ?? "igreja"
-  const papel = useApp((s) => s.me.papel)
-
-  if (papel !== "admin")
-    return (
-      <>
-        <PageHeader title="Configurações" />
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Só o administrador da igreja acessa esta página.</CardContent></Card>
-      </>
-    )
 
   return (
-    <>
+    <AccessGuard area="configuracoes" title="Configurações">
       <PageHeader title="Configurações" />
       <Tabs key={aba} defaultValue={aba}>
         <TabsList className="flex-wrap">
@@ -508,6 +500,6 @@ export default function ConfiguracoesPage() {
         <TabsContent value="plano" className="mt-4"><PlanoTab /></TabsContent>
         <TabsContent value="dados"><DadosTab /></TabsContent>
       </Tabs>
-    </>
+    </AccessGuard>
   )
 }

@@ -96,8 +96,8 @@ const VISIVEL: Record<string, (papel: UserRole, professor: boolean) => boolean> 
   // Tesouraria e líder de célula só veem Escolas se forem professores de alguma turma.
   "/app/escolas": (p, professor) => ["admin", "secretaria", "pastor"].includes(p) || professor,
   "/app/financeiro": (p) => canRead(p, "financeiro"),
-  "/app/whatsapp": (p) => p === "admin",
-  "/app/configuracoes": (p) => p === "admin",
+  "/app/whatsapp": (p) => canRead(p, "whatsapp"),
+  "/app/configuracoes": (p) => canRead(p, "configuracoes"),
 }
 
 export function AppSidebar() {

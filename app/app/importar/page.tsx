@@ -20,7 +20,7 @@ import { CAMPOS, acharCabecalho, chaveCelula, contarFamilias, detectarColunas, e
 import { canWrite } from "@/lib/permissions"
 import { PlanilhaInvalida, lerPlanilha } from "@/lib/planilha"
 import { DIAS_TOLERANCIA } from "@/lib/planos"
-import { CARGOS, MINISTERIOS } from "@/lib/seed"
+import { CARGOS, MINISTERIOS } from "@/lib/listas"
 import { useApp, useCongregacoesPermitidas, usePlano } from "@/lib/store"
 import { cn } from "@/lib/utils"
 

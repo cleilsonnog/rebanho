@@ -7,7 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Cada igreja é um tenant. Será ligada à organização do Clerk por `clerkOrgId`.
+/// Cada igreja é um tenant. A igreja e a equipe ficam só no banco; o Clerk faz apenas o login.
 model Church {
   id         String  @id @default(cuid())
   /// Organização do Clerk das igrejas criadas antes de 01/11/2026. Não é mais usada: a igreja e a equipe ficam
@@ -30,7 +30,7 @@ model Church {
   /// Posição da igreja no mapa (centro dos mapas do painel), calculada pelo endereço.
   lat        Float?
   lng        Float?
-  /// Logo guardada no Clerk (organização); aqui fica só o endereço da imagem.
+  /// Endereço da logo: /logo/[id] (guardada em ChurchLogo) ou, nas enviadas antes de 01/11/2026, no Clerk.
   logoUrl    String?
 
   whatsappConectado  Boolean @default(false)

@@ -3,9 +3,9 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { FormFooter } from "@/components/app/form-footer"
 import { MembersMultiPicker } from "@/components/app/members-multi-picker"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -57,10 +57,7 @@ export function SchoolFormDialog({ open, onOpenChange, school }: DialogProps & {
               <FieldError>{errors.descricao}</FieldError>
             </Field>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : school ? "Salvar alterações" : "Criar escola"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} label={school ? "Salvar alterações" : "Criar escola"} />
         </form>
       </DialogContent>
     </Dialog>
@@ -119,7 +116,7 @@ export function SchoolClassFormDialog({
               </Field>
               <Field>
                 <FieldLabel htmlFor="t-nome">Nome da turma</FieldLabel>
-                <Input {...invalid("nome")} id="t-nome" placeholder="Ex.: Novembro/2026" value={d.nome} onChange={(e) => set("nome", e.target.value)} />
+                <Input {...invalid("nome")} id="t-nome" placeholder="Ex.: 1ª turma" value={d.nome} onChange={(e) => set("nome", e.target.value)} />
                 <FieldError>{errors.nome}</FieldError>
               </Field>
               <Field>
@@ -158,10 +155,7 @@ export function SchoolClassFormDialog({
               )}
             </Field>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : turma ? "Salvar alterações" : "Criar turma"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} label={turma ? "Salvar alterações" : "Criar turma"} />
         </form>
       </DialogContent>
     </Dialog>

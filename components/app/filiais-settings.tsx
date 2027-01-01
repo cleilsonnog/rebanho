@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation"
 import { Building2, MapPin, MapPinOff, Pencil, Phone, Plus, Trash2, User } from "lucide-react"
 import { toast } from "sonner"
 
+import { FormFooter } from "@/components/app/form-footer"
 import { PinPicker } from "@/components/app/pin-picker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { notify, useFormAction } from "@/hooks/use-form-action"
+import { linhaEndereco } from "@/lib/format"
 import { useApp } from "@/lib/store"
 import type { Endereco, Filial } from "@/lib/types"
 import { filialSchema } from "@/lib/validations"
@@ -107,10 +109,7 @@ function FilialDialog({ filial, onClose }: { filial?: Filial; onClose: () => voi
               </>
             )}
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={onClose} />
         </form>
       </DialogContent>
     </Dialog>
@@ -163,7 +162,7 @@ export function FiliaisSettings() {
                 <p className="flex items-start gap-2">
                   {noMapa ? <MapPin className="mt-0.5 size-4 shrink-0 text-success" /> : <MapPinOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
                   <span>
-                    {f.endereco.rua ? `${f.endereco.rua}, ${f.endereco.numero} · ${f.endereco.bairro} · ${f.endereco.cidade}/${f.endereco.uf}` : "Sem endereço"}
+                    {linhaEndereco(f.endereco) || "Sem endereço"}
                     {!noMapa && <span className="block text-xs text-muted-foreground">Fora do mapa</span>}
                   </span>
                 </p>

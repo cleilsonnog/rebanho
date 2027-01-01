@@ -189,7 +189,7 @@ export default function TurmaPage() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                      className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                       aria-label="Excluir aula"
                       onClick={() => confirm("Excluir esta aula?") && notify(removeSchoolLesson(a.id), "Aula excluída")}
                     >

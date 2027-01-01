@@ -21,8 +21,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { CARGOS } from "@/lib/seed"
-import { PARENTESCO_LABEL, STATUS_LABEL, age, whatsappLink } from "@/lib/format"
+import { CARGOS } from "@/lib/listas"
+import { PARENTESCO_LABEL, STATUS_LABEL, age, semAcento, whatsappLink } from "@/lib/format"
 import { notify } from "@/hooks/use-form-action"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
@@ -62,14 +62,14 @@ export default function MembrosPage() {
   const [cargo, setCargo] = React.useState("todos")
   // "todas", "com", "sem" ou o id de uma família.
   const [familia, setFamilia] = React.useState("todas")
-  const [page, setPage] = React.useState(0)
+  const [pagina, setPage] = React.useState(0)
   const resetting = <T,>(set: (v: T) => void) => (v: T) => {
     set(v)
     setPage(0)
   }
 
   const filtered = React.useMemo(() => {
-    const term = q.trim().toLowerCase()
+    const term = semAcento(q)
     return members
       .filter((m) => status === "todos" || m.status === status)
       .filter((m) => cong === "todas" || m.congregacao === cong)
@@ -78,10 +78,10 @@ export default function MembrosPage() {
       .filter(
         (m) =>
           !term ||
-          m.nome.toLowerCase().includes(term) ||
+          semAcento(m.nome).includes(term) ||
           m.telefone.replace(/\D/g, "").includes(term.replace(/\D/g, "") || "§") ||
-          m.endereco.bairro.toLowerCase().includes(term) ||
-          nomeFamilia(m).toLowerCase().includes(term)
+          semAcento(m.endereco.bairro).includes(term) ||
+          semAcento(nomeFamilia(m)).includes(term)
       )
       .sort((a, b) =>
         // Filtrando por família, os familiares ficam juntos: responsável, cônjuge, filhos (do mais velho), outros.
@@ -94,6 +94,8 @@ export default function MembrosPage() {
   }, [members, q, status, cong, cargo, familia, nomeFamilia])
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  // Excluir a última pessoa da última página volta para a anterior.
+  const page = Math.min(pagina, pages - 1)
   const visible = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   async function liberarPortal() {
@@ -236,9 +238,9 @@ export default function MembrosPage() {
         <div className="flex items-center justify-between border-t p-4 text-sm text-muted-foreground">
           <span>{filtered.length} resultado(s)</span>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
+            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>{page + 1} / {pages}</span>
-            <Button variant="outline" size="sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Próxima</Button>
+            <Button variant="outline" size="sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Próxima</Button>
           </div>
         </div>
       </Card>

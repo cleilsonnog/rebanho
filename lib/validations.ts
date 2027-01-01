@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { hojeISO } from "./format"
+
 // Esquemas compartilhados: os formulários validam com eles no navegador (para mostrar o erro no campo)
 // e as Server Actions validam de novo no servidor, que é a validação que vale.
 
@@ -22,7 +24,6 @@ const dataOpcional = z
   .union([z.literal(""), data])
   .optional()
   .transform((v) => v || undefined)
-const hoje = () => new Date().toISOString().slice(0, 10)
 
 const telefone = z
   .string()
@@ -68,7 +69,7 @@ export const memberSchema = z
     nome: obrigatorio(120, "Nome").min(2, "Informe o nome completo"),
     // Sexo, nascimento, estado civil e "membro desde" podem ficar vazios: a lista da igreja nem sempre tem.
     sexo: z.enum(["M", "F"], "Escolha o sexo").optional(),
-    nascimento: dataOpcional.refine((v) => !v || (v >= "1900-01-01" && v <= hoje()), "Data de nascimento fora do intervalo"),
+    nascimento: dataOpcional.refine((v) => !v || (v >= "1900-01-01" && v <= hojeISO()), "Data de nascimento fora do intervalo"),
     telefone,
     email,
     estadoCivil: z.enum(["solteiro", "casado", "divorciado", "viuvo"], "Estado civil inválido").optional(),
@@ -81,7 +82,7 @@ export const memberSchema = z
     status: z.enum(["ativo", "afastado", "visitante", "transferido"], "Situação inválida"),
     batizado: z.boolean(),
     dataBatismo: dataOpcional,
-    membroDesde: dataOpcional.refine((v) => !v || v <= hoje(), "A data não pode estar no futuro"),
+    membroDesde: dataOpcional.refine((v) => !v || v <= hojeISO(), "A data não pode estar no futuro"),
     observacoes: opcional(2000),
   })
   .refine((m) => !m.dataBatismo || !m.nascimento || m.dataBatismo >= m.nascimento, {
@@ -109,7 +110,7 @@ export const importMembersSchema = z
 export const visitSchema = z
   .object({
     membroId: id,
-    data: data.refine((v) => v <= hoje(), "A visita não pode estar no futuro"),
+    data: data.refine((v) => v <= hojeISO(), "A visita não pode estar no futuro"),
     responsavel: obrigatorio(80, "Responsável"),
     motivo: obrigatorio(60, "Motivo"),
     notas: obrigatorio(2000, "Anotações"),
@@ -125,7 +126,7 @@ export const transactionSchema = z.object({
   categoria: obrigatorio(60, "Categoria"),
   valor: z
     .number("Informe um valor")
-    .positive("O valor deve ser maior que zero")
+    .min(0.01, "O valor deve ser maior que zero")
     .max(10_000_000, "Valor alto demais")
     .transform((v) => Math.round(v * 100) / 100),
   data,
@@ -174,7 +175,7 @@ export const cellSchema = z.object({
 
 export const cellMeetingSchema = z.object({
   celulaId: id,
-  data: data.refine((v) => v <= hoje(), "A reunião não pode estar no futuro"),
+  data: data.refine((v) => v <= hojeISO(), "A reunião não pode estar no futuro"),
   presentes: membroIds(300, "Pessoas demais"),
   visitantes: z
     .array(z.object({ nome: obrigatorio(120, "Nome do visitante"), telefone }))
@@ -245,12 +246,10 @@ export const enrollmentSchema = z.object({
 
 export const schoolLessonSchema = z.object({
   turmaId: id,
-  data: data.refine((v) => v <= hoje(), "A aula não pode estar no futuro"),
+  data: data.refine((v) => v <= hojeISO(), "A aula não pode estar no futuro"),
   tema: texto(120),
   presentes: membroIds(300, "Pessoas demais"),
 })
-
-export const geocodeSchema = enderecoSchema
 
 /** Pino marcado à mão no mapa; 0/0 (ou ausente) = o servidor localiza pelo endereço. */
 const pino = {
@@ -290,7 +289,7 @@ export const whatsappSchema = z
   })
   .partial()
 
-export const roleSchema = z.enum(["admin", "secretaria", "tesouraria", "pastor", "lider"], "Função inválida")
+const roleSchema = z.enum(["admin", "secretaria", "tesouraria", "pastor", "lider"], "Função inválida")
 
 export const newChurchSchema = z.object({
   nome: obrigatorio(120, "Nome da igreja").min(3, "Informe o nome da igreja"),

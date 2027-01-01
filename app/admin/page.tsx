@@ -10,7 +10,7 @@ import { SairButton } from "@/components/portal/portal-client"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { formatDate } from "@/lib/format"
+import { diaDe, formatDate } from "@/lib/format"
 import { situacaoPlano } from "@/lib/planos"
 import { donoDaPlataforma, listarIgrejas, ultimasAcoes } from "@/lib/plataforma"
 
@@ -96,7 +96,7 @@ export default async function PlataformaPage() {
                     {i.planoAte && ` · ${s.plano.id === i.plano ? "até" : "venceu em"} ${new Date(i.planoAte).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
                   </p>
                 </TableCell>
-                <TableCell className="hidden text-sm lg:table-cell">{formatDate(i.criadaEm.slice(0, 10))}</TableCell>
+                <TableCell className="hidden text-sm lg:table-cell">{formatDate(diaDe(i.criadaEm))}</TableCell>
                 <TableCell className="pr-4">
                   <div className="flex flex-wrap justify-end gap-1">
                     {i.admins[0] && !i.bloqueada && <BoasVindas id={i.id} nome={i.nome} admin={i.admins[0]} telefone={i.telefone} enviada={i.saudada} />}

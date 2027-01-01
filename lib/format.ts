@@ -1,18 +1,30 @@
-import type { Member, MemberStatus, Parentesco, SituacaoAluno, UserRole } from "./types"
+import type { Endereco, Member, MemberStatus, Parentesco, SituacaoAluno, Transaction, UserRole } from "./types"
 
 const diaNoBrasil = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" })
+
+/** Dia no Brasil de um momento guardado no banco (ex.: quando o pedido foi feito), "aaaa-mm-dd". */
+export const diaDe = (momento: Date | string) => diaNoBrasil.format(new Date(momento))
 
 /**
  * Dia de hoje no Brasil, "aaaa-mm-dd". O servidor roda em UTC: sem o fuso, depois das 21h já seria amanhã.
  * É função, e não constante, porque o servidor e a aba do painel ficam abertos por vários dias.
  */
-export const hojeISO = () => diaNoBrasil.format(new Date())
+export const hojeISO = () => diaDe(new Date())
 
 /** O mesmo dia como `Date`, ao meio-dia, para fazer contas. */
 export const dataDeHoje = () => parseISO(hojeISO())
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 export const formatBRL = (v: number) => brl.format(v)
+
+/** Valor digitado em reais: "1.234,56", "1234,56", "1234.56" e "1.500" (ponto com três números depois é milhar). */
+export const lerValor = (v: string) => {
+  const s = v.replace(/R\$|\s/g, "")
+  return Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : /^[1-9]\d{0,2}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s || NaN)
+}
+
+/** Sem acento e em minúsculas, para buscar e comparar: "José" e "jose" são iguais. */
+export const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
 
 export const parseISO = (iso: string) => new Date(`${iso}T12:00:00`)
 
@@ -91,6 +103,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   lider: ["Só as pessoas da sua célula", "Reuniões da célula: presença, visitantes e observações", "Agenda"],
 }
 
+export const FORMA_PAGAMENTO_LABEL: Record<Transaction["formaPagamento"], string> = {
+  pix: "Pix",
+  dinheiro: "Dinheiro",
+  cartao: "Cartão",
+  transferencia: "Transferência",
+  boleto: "Boleto",
+}
+
 export const SITUACAO_ALUNO_LABEL: Record<SituacaoAluno, string> = {
   cursando: "Cursando",
   concluido: "Concluiu",
@@ -104,7 +124,7 @@ export const PARENTESCO_LABEL: Record<Parentesco, string> = {
   outro: "Outro parente",
 }
 
-export const AGE_BANDS = [
+const AGE_BANDS = [
   { label: "0–11", min: 0, max: 11 },
   { label: "12–17", min: 12, max: 17 },
   { label: "18–29", min: 18, max: 29 },
@@ -123,8 +143,17 @@ export const ageBands = (members: Member[]) =>
     }).length,
   }))
 
+/** Aceita o telefone com ou sem o 55 do Brasil na frente (o DDD 55 tem 10 ou 11 números ao todo e não é cortado). */
 export const whatsappLink = (telefone: string, texto?: string) =>
-  `https://wa.me/55${telefone.replace(/\D/g, "")}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`
+  `https://wa.me/55${telefone.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`
+
+/** Endereço numa linha só, pulando o que a igreja não informou; vazio quando não há nada. */
+export const linhaEndereco = (e: Endereco) =>
+  [[e.rua, e.numero].filter(Boolean).join(", "), e.bairro, [e.cidade, e.uf].filter(Boolean).join("/"), e.cep && `CEP ${e.cep}`].filter(Boolean).join(" · ")
+
+/** Mensagem de parabéns da igreja com o nome da pessoa no lugar de {nome} e o da igreja no de {igreja}. */
+export const mensagemPara = (modelo: string, nome: string, igreja: string) =>
+  modelo.replaceAll("{nome}", () => nome.split(" ")[0]).replaceAll("{igreja}", () => igreja)
 
 /** Cores fixas (hex) para pinos do mapa, onde variáveis CSS não chegam. */
 export const STATUS_COLOR: Record<MemberStatus, string> = {

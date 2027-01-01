@@ -99,9 +99,12 @@ interface AppState extends AppData {
   removeUser: (id: string) => Promise<ActionResult>
 }
 
-/** Aplica o resultado na store só se o servidor aceitou; devolve o resultado para a tela mostrar o erro. */
-async function apply<T>(p: Promise<ActionResult<T>>, onOk: (data: T) => void) {
-  const r = await p
+/**
+ * Aplica o resultado na store só se o servidor aceitou; devolve o resultado para a tela mostrar o erro. Sem internet,
+ * a chamada nem chega ao servidor: vira um erro comum, para a tela avisar em vez de ficar parada.
+ */
+async function apply<T>(p: Promise<ActionResult<T>>, onOk: (data: T) => void): Promise<ActionResult<T>> {
+  const r = await p.catch(() => ({ ok: false as const, error: "Sem conexão com o servidor. Tente de novo." }))
   if (r.ok) onOk(r.data)
   return r
 }
@@ -141,6 +144,8 @@ function createAppStore(data: AppData) {
       apply(members.deleteMember(id), () =>
         set((s) => ({
           members: s.members.filter((x) => x.id !== id),
+          // A família de quem era a última pessoa dela some junto (o servidor faz o mesmo).
+          families: s.families.filter((f) => s.members.some((x) => x.id !== id && x.familiaId === f.id)),
           visits: s.visits.filter((v) => v.membroId !== id),
           certificates: s.certificates.filter((c) => c.membroId !== id),
           cells: s.cells.map((c) => ({
@@ -184,7 +189,7 @@ function createAppStore(data: AppData) {
 
     // O servidor devolve quem entrou, quem saiu e as famílias que ficaram vazias; a tela acompanha.
     saveFamily: async (id, f) => {
-      const r = await families.saveFamily(id, f)
+      const r = await apply(families.saveFamily(id, f), () => {})
       if (!r.ok) return r
       const { familia, membros, removidos, apagadas } = r.data
       const novo = new Map(membros.map((m) => [m.id, m.parentesco]))
@@ -299,8 +304,8 @@ function createAppStore(data: AppData) {
     removeLogo: () => apply(church.removeLogo(), () => set((s) => ({ church: { ...s.church, logoUrl: undefined } }))),
     updateWhatsApp: (w) => apply(church.updateWhatsApp(w), (whatsapp) => set({ whatsapp })),
     // Depois de trocar os dados a tela recarrega e o servidor manda tudo de novo.
-    loadDemoData: () => church.loadDemoData(),
-    clearData: (confirmacao) => church.clearData(confirmacao),
+    loadDemoData: () => apply(church.loadDemoData(), () => {}),
+    clearData: (confirmacao) => apply(church.clearData(confirmacao), () => {}),
 
     // O líder convidado com célula já entra como líder ou colíder dela (o servidor faz o mesmo).
     addUser: (u) =>
@@ -329,7 +334,7 @@ export function AppStoreProvider({ data, children }: { data: AppData; children: 
   return React.createElement(StoreContext.Provider, { value: store }, children)
 }
 
-export function useAppStore() {
+function useAppStore() {
   const store = React.useContext(StoreContext)
   if (!store) throw new Error("useApp precisa estar dentro de <AppStoreProvider>")
   return store

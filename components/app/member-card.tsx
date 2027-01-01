@@ -21,7 +21,7 @@ export function MemberCardFront({ m, church, validade }: { m: Member; church: Ch
         <div className="min-w-0">
           <p className="text-[10px] tracking-widest uppercase opacity-70">Carteira de membro</p>
           <p className="truncate font-heading text-lg leading-tight font-semibold">{m.nome}</p>
-          <p className="text-xs opacity-80">{m.cargo} · {m.congregacao}</p>
+          <p className="text-xs opacity-80">{[m.cargo, m.congregacao].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       <div className="relative mt-4 flex items-end justify-between">
@@ -48,7 +48,7 @@ export function MemberCardBack({ m, church, url }: { m: Member; church: Church; 
         <p className="text-xs font-semibold">Verifique esta carteirinha</p>
         <p className="text-neutral-500">Aponte a câmera para o QR Code para confirmar a membresia.</p>
         <p className="pt-2">{m.nascimento && `Nascimento: ${formatDate(m.nascimento)}`}</p>
-        <p className="truncate">{church.endereco.cidade}/{church.endereco.uf} · {church.telefone}</p>
+        <p className="truncate">{[[church.endereco.cidade, church.endereco.uf].filter(Boolean).join("/"), church.telefone].filter(Boolean).join(" · ")}</p>
         <p className="pt-2 border-t border-neutral-200 font-medium">{church.pastor}</p>
         <p className="text-neutral-500">Pastor responsável</p>
       </div>

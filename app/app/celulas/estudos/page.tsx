@@ -21,7 +21,6 @@ import { useApp } from "@/lib/store"
 import type { CellStudy } from "@/lib/types"
 import { cellStudySchema } from "@/lib/validations"
 
-
 function EstudoForm({ semana, setSemana, study }: { semana: string; setSemana: (s: string) => void; study?: CellStudy }) {
   const saveCellStudy = useApp((s) => s.saveCellStudy)
   const { errors, pending, submit, invalid } = useFormAction()
@@ -96,7 +95,8 @@ function EstudoForm({ semana, setSemana, study }: { semana: string; setSemana: (
 function EstudosPageContent() {
   const studies = useApp((s) => s.cellStudies)
   const removeCellStudy = useApp((s) => s.removeCellStudy)
-  const pode = useApp((s) => canWrite(s.me.papel, "estudos"))
+  // O estudo vale para a igreja toda: quem é de uma filial só lê (o servidor confere de novo).
+  const pode = useApp((s) => canWrite(s.me.papel, "estudos") && !s.me.congregacao)
   const estaSemana = inicioDaSemana(hojeISO())
   const [semana, setSemana] = React.useState(estaSemana)
   const study = studies.find((s) => s.semana === semana)
@@ -139,7 +139,7 @@ function EstudosPageContent() {
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                     aria-label="Excluir estudo"
                     onClick={() => confirm(`Excluir o estudo "${s.tema}"?`) && notify(removeCellStudy(s.id), "Estudo excluído")}
                   >

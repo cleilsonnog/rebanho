@@ -53,7 +53,7 @@ export function ProductPreview() {
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             <div className="rounded-xl border bg-background p-4 md:col-span-2">
-              <p className="text-sm font-medium">Crescimento em 2026</p>
+              <p className="text-sm font-medium">Crescimento no ano</p>
               <div className="mt-4 flex h-36 items-end gap-2">
                 {barras.map((h, i) => (
                   <div key={i} className="flex-1 rounded-t-md bg-primary/80" style={{ height: `${h}%` }} />

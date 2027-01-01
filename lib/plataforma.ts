@@ -1,6 +1,7 @@
 import "server-only"
 
 import { db } from "./db"
+import { semAcento } from "./format"
 import { contaLogada } from "./login"
 
 // Painel do dono da plataforma (/admin): todas as igrejas do Cada Ovelha, para cuidar do negócio (clones, cadastros
@@ -19,13 +20,7 @@ export async function donoDaPlataforma() {
 }
 
 /** "Igreja Batista Esperança" e "igreja batista esperanca" viram a mesma chave, para achar possíveis clones. */
-const chaveNome = (nome: string) =>
-  nome
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
+const chaveNome = (nome: string) => semAcento(nome).replace(/[^a-z0-9]+/g, " ").trim()
 
 /** Começo do registro das boas-vindas em PlatformLog; é por ele que a lista sabe quem já recebeu. */
 export const BOAS_VINDAS = "Boas-vindas"
@@ -66,7 +61,5 @@ export async function listarIgrejas() {
     nomeRepetido: (porNome.get(chaveNome(i.nome)) ?? 0) > 1,
   }))
 }
-
-export type IgrejaDaPlataforma = Awaited<ReturnType<typeof listarIgrejas>>[number]
 
 export const ultimasAcoes = () => db.platformLog.findMany({ orderBy: { createdAt: "desc" }, take: 30 })

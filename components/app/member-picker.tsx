@@ -7,6 +7,7 @@ import { MemberAvatar } from "@/components/app/member-avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { semAcento } from "@/lib/format"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -24,7 +25,7 @@ export function MemberPicker({
   const [q, setQ] = React.useState("")
   const selected = members.find((m) => m.id === value)
   const list = members
-    .filter((m) => m.nome.toLowerCase().includes(q.toLowerCase()))
+    .filter((m) => semAcento(m.nome).includes(semAcento(q)))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .slice(0, 40)
 

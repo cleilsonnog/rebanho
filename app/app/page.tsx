@@ -6,6 +6,7 @@ import { ArrowRight, Cake, CalendarDays, Droplets, HeartHandshake, Church, UserP
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, XAxis, YAxis } from "recharts"
 
 import { CellStudyCard } from "@/components/app/cell-study"
+import { fluxoConfig, fluxoMensal, fluxoTooltip } from "@/components/app/fluxo"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader, StatCard } from "@/components/app/page-header"
 import { ApoioCard } from "@/components/app/plano"
@@ -24,11 +25,6 @@ import { MONTHS, MONTHS_LONG, age, ageBands, dataDeHoje, aniversariantesDaSemana
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 
-const financeConfig = {
-  entradas: { label: "Entradas", color: "var(--chart-1)" },
-  saidas: { label: "Saídas", color: "var(--chart-2)" },
-} satisfies ChartConfig
-
 const ageConfig = { total: { label: "Pessoas", color: "var(--chart-1)" } } satisfies ChartConfig
 
 const genderConfig = {
@@ -39,6 +35,7 @@ const genderConfig = {
 export default function DashboardPage() {
   const { members, transactions, visits, events, church } = useApp()
   const papel = useApp((s) => s.me.papel)
+  const veFinanceiro = canRead(papel, "financeiro")
   const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(hojeISO())))
   const primeiroNome = useApp((s) => s.me.nome.split(" ")[0])
   const ligadoAoCadastro = useApp((s) => !!s.me.memberId)
@@ -52,15 +49,7 @@ export default function DashboardPage() {
     const visitantesMes = members.filter((m) => m.status === "visitante" && m.membroDesde?.startsWith(mesAtual)).length
     const novosMes = members.filter((m) => m.status !== "visitante" && m.membroDesde?.startsWith(mesAtual)).length
 
-    const fluxo = MONTHS.slice(0, dataDeHoje().getMonth() + 1).map((mes, i) => {
-      const key = `${dataDeHoje().getFullYear()}-${String(i + 1).padStart(2, "0")}`
-      const doMes = transactions.filter((t) => t.data.startsWith(key))
-      return {
-        mes,
-        entradas: doMes.filter((t) => t.tipo === "entrada").reduce((a, t) => a + t.valor, 0),
-        saidas: doMes.filter((t) => t.tipo === "saida").reduce((a, t) => a + t.valor, 0),
-      }
-    })
+    const fluxo = fluxoMensal(transactions, dataDeHoje().getFullYear(), dataDeHoje().getMonth() + 1)
     const doMesAtual = fluxo[fluxo.length - 1]
 
     const genero = (["F", "M"] as const).map((s) => ({
@@ -142,34 +131,35 @@ export default function DashboardPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Fluxo financeiro {dataDeHoje().getFullYear()}</CardTitle>
-            <CardDescription>
-              {MONTHS_LONG[dataDeHoje().getMonth()]}: {formatBRL(data.doMesAtual.entradas)} de entradas e {formatBRL(data.doMesAtual.saidas)} de saídas
-            </CardDescription>
-            <CardAction>
-              <Button variant="ghost" size="sm" asChild><Link href="/app/financeiro">Ver financeiro <ArrowRight /></Link></Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={financeConfig} className="h-64 w-full">
-              <LineChart data={data.fluxo} margin={{ left: 4, right: 12 }}>
-                <CartesianGrid vertical={false} />
-                <XAxis dataKey="mes" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} width={40} tickFormatter={formatAxisBRL} />
-                <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
-                  <div className="flex w-full justify-between gap-4"><span className="text-muted-foreground">{financeConfig[n as keyof typeof financeConfig].label}</span><span className="font-mono">{formatBRL(Number(v))}</span></div>
-                )} />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Line dataKey="entradas" type="monotone" stroke="var(--color-entradas)" strokeWidth={2.5} dot={false} />
-                <Line dataKey="saidas" type="monotone" stroke="var(--color-saidas)" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+        {/* Quem não vê o financeiro não recebe os lançamentos: o gráfico mostraria R$ 0,00 em tudo. */}
+        {veFinanceiro && (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Fluxo financeiro {dataDeHoje().getFullYear()}</CardTitle>
+              <CardDescription>
+                {MONTHS_LONG[dataDeHoje().getMonth()]}: {formatBRL(data.doMesAtual.entradas)} de entradas e {formatBRL(data.doMesAtual.saidas)} de saídas
+              </CardDescription>
+              <CardAction>
+                <Button variant="ghost" size="sm" asChild><Link href="/app/financeiro">Ver financeiro <ArrowRight /></Link></Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={fluxoConfig} className="h-64 w-full">
+                <LineChart data={data.fluxo} margin={{ left: 4, right: 12 }}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="mes" tickLine={false} axisLine={false} />
+                  <YAxis tickLine={false} axisLine={false} width={40} tickFormatter={formatAxisBRL} />
+                  {fluxoTooltip()}
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Line dataKey="entradas" type="monotone" stroke="var(--color-entradas)" strokeWidth={2.5} dot={false} />
+                  <Line dataKey="saidas" type="monotone" stroke="var(--color-saidas)" strokeWidth={2.5} dot={false} />
+                </LineChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        )}
 
-        <Card>
+        <Card className={veFinanceiro ? undefined : "lg:col-span-3"}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Cake className="size-4 text-primary" /> Aniversariantes</CardTitle>
             <CardDescription>Próximos 7 dias</CardDescription>
@@ -247,6 +237,7 @@ export default function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent className="space-y-3">
+            {data.proximos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum evento marcado.</p>}
             {data.proximos.map((e) => {
               const d = parseISO(e.data)
               return (

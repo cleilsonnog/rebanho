@@ -64,7 +64,7 @@ export const FEATURES: Feature[] = [
     short: "Entradas, saídas, campanhas e relatórios para a tesouraria.",
     description:
       "Lance dízimos por membro, ofertas por culto, campanhas e despesas. O painel mostra saldo, fluxo do mês e para onde vai cada real, pronto para apresentar ao conselho.",
-    bullets: ["Dízimo vinculado ao membro", "Campanhas com meta", "Fluxo mensal e por categoria", "Relatório para assembleia"],
+    bullets: ["Dízimo vinculado ao membro", "Total arrecadado em campanhas", "Fluxo mensal e por categoria", "Relatório para assembleia"],
     appHref: "/app/financeiro",
   },
   {

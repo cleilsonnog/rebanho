@@ -19,7 +19,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { cellSchedule, formatDate, hojeISO, inicioDaSemana, whatsappLink } from "@/lib/format"
+import { cellSchedule, formatDate, hojeISO, inicioDaSemana, linhaEndereco, whatsappLink } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { Cell, CellMeeting, CellVisitor, Member } from "@/lib/types"
@@ -240,6 +240,11 @@ function CelulaPageContent() {
     return m ? [{ member: m, funcao: funcao(mid) }] : []
   })
   const meeting = meetings.find((r) => r.data === data)
+  // Quem veio naquele dia e depois saiu da célula continua na chamada daquela reunião.
+  const sairam: Pessoa[] = (meeting?.presentes ?? []).flatMap((mid) => {
+    const m = byId.get(mid)
+    return m && !ordem.includes(mid) ? [{ member: m, funcao: "Saiu da célula" }] : []
+  })
   const media = meetings.length ? Math.round(meetings.reduce((a, r) => a + r.presentes.length, 0) / meetings.length) : 0
   const temMapa = cell.lat !== 0 || cell.lng !== 0
 
@@ -271,7 +276,7 @@ function CelulaPageContent() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
-          <ReuniaoForm key={`${data}:${meeting?.id ?? ""}`} cell={cell} pessoas={pessoas} data={data} setData={setData} meeting={meeting} pode={podeReuniao} />
+          <ReuniaoForm key={`${data}:${meeting?.id ?? ""}`} cell={cell} pessoas={[...pessoas, ...sairam]} data={data} setData={setData} meeting={meeting} pode={podeReuniao} />
 
           <Card>
             <CardHeader><CardTitle>Reuniões lançadas</CardTitle></CardHeader>
@@ -288,7 +293,7 @@ function CelulaPageContent() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                         aria-label="Excluir reunião"
                         onClick={() => confirm("Excluir esta reunião?") && notify(removeCellMeeting(r.id), "Reunião excluída")}
                       >
@@ -319,7 +324,7 @@ function CelulaPageContent() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><MapPin className="size-4 text-primary" /> Onde se reúne</CardTitle>
               <CardDescription>
-                {cell.endereco.rua ? `${cell.endereco.rua}, ${cell.endereco.numero} · ${cell.endereco.bairro} · ${cell.endereco.cidade}/${cell.endereco.uf}` : "Endereço a definir"}
+                {linhaEndereco(cell.endereco) || "Endereço a definir"}
               </CardDescription>
             </CardHeader>
             <div className="h-64 border-t">

@@ -41,7 +41,7 @@ export function Certificate({ m, church, tipo, detalhe, data, estilo }: { m: Mem
       <p className="mt-[1%] font-heading text-[clamp(14px,3vw,30px)] italic">{m.nome}</p>
       <p className="mt-[2%] max-w-[80%] text-[clamp(8px,1.3vw,13px)] leading-relaxed text-neutral-700">{TEXTO[tipo]?.(detalhe)}</p>
       <p className="mt-[3%] text-[clamp(8px,1.2vw,12px)] text-neutral-500">
-        {church.endereco.cidade}, {formatDateLong(data)}
+        {[church.endereco.cidade, formatDateLong(data)].filter(Boolean).join(", ")}
       </p>
       <div className="mt-[5%] flex w-full max-w-[70%] justify-around gap-6 text-[clamp(7px,1.1vw,11px)]">
         <div className="flex-1 border-t border-neutral-400 pt-1">{church.pastor}<br /><span className="text-neutral-500">Pastor presidente</span></div>

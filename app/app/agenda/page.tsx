@@ -4,11 +4,12 @@ import * as React from "react"
 import { ChevronLeft, ChevronRight, Clock, MapPin, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { FormFooter } from "@/components/app/form-footer"
 import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -94,10 +95,7 @@ function NovoEvento({ open, onOpenChange, data }: { open: boolean; onOpenChange:
               <FieldError>{errors.descricao}</FieldError>
             </Field>
           </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</Button>
-          </DialogFooter>
+          <FormFooter pending={pending} onCancel={() => onOpenChange(false)} />
         </form>
       </DialogContent>
     </Dialog>
@@ -195,7 +193,7 @@ export default function AgendaPage() {
                   <span className="flex items-center gap-1"><MapPin className="size-3.5" />{e.local}</span>
                 </p>
                 {e.descricao && <p className="mt-2 text-sm text-muted-foreground">{e.descricao}</p>}
-                <Button variant="ghost" size="xs" className="mt-2 text-destructive opacity-0 group-hover:opacity-100" hidden={!pode} onClick={() => confirm("Excluir este evento?") && notify(removeEvent(e.id), "Evento excluído")}>
+                <Button variant="ghost" size="xs" className="mt-2 text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" hidden={!pode} onClick={() => confirm("Excluir este evento?") && notify(removeEvent(e.id), "Evento excluído")}>
                   <Trash2 /> Remover
                 </Button>
               </div>
