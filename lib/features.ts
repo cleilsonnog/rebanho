@@ -91,9 +91,9 @@ export const FEATURES: Feature[] = [
     slug: "carteirinha-qr-code",
     icon: IdCard,
     title: "Carteirinha com QR Code",
-    short: "Carteirinha com foto e QR Code que confirma a membresia.",
+    short: "Carteirinha com a logo da igreja e QR Code que confirma a membresia.",
     description:
-      "Gere carteirinhas com foto, logo e validade. O QR Code abre uma página pública que mostra se a membresia está ativa, útil em eventos, congressos e transferências.",
+      "Gere carteirinhas com a logo da igreja, os dados do membro e validade. O QR Code abre uma página pública que mostra se a membresia está ativa, útil em eventos, congressos e transferências.",
     bullets: ["Validação pública por QR Code", "Validade configurável", "Impressão frente e verso", "Sem app para escanear"],
     appHref: "/app/carteirinhas",
   },

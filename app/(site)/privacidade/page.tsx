@@ -190,9 +190,8 @@ export default function PrivacidadePage() {
           . Ele também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
         </p>
         <p>
-          O administrador da igreja pode baixar os dados a qualquer momento em Configurações › Dados. O arquivo traz os
-          cadastros, as famílias, as visitas, as finanças, a agenda, os certificados e as escolas; das reuniões e dos estudos de
-          célula, traz os últimos 12 meses.
+          O administrador da igreja pode baixar os dados a qualquer momento em Configurações › Dados. O arquivo traz tudo o
+          que está guardado da igreja, inclusive o histórico de alterações.
         </p>
       </Secao>
 

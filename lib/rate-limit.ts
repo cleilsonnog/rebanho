@@ -17,6 +17,8 @@ export const LIMITES = {
   importacao: { max: 20, segundos: 3600 },
   /** Apagar tudo e carregar dados de exemplo, por igreja. */
   demo: { max: 3, segundos: 3600 },
+  /** Baixar a cópia completa dos dados, por igreja. */
+  exportar: { max: 10, segundos: 3600 },
   /** Busca da posição de um endereço no mapa (serviços grátis com uso justo), por igreja. */
   geocodificacao: { max: 20, segundos: 60 },
   /** Cadastro de igreja nova, por conta. */

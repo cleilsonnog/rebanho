@@ -27,9 +27,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify, useFormAction } from "@/hooks/use-form-action"
 import { reduzirLogo } from "@/lib/imagem"
-import { ROLE_LABEL, ROLE_PERMISSIONS } from "@/lib/format"
+import { exportarDados } from "@/lib/actions/exportar"
+import { ROLE_LABEL, ROLE_PERMISSIONS, hojeISO } from "@/lib/format"
 import { linkDaIgreja } from "@/lib/links"
-import { useApp, useAppStore } from "@/lib/store"
+import { useApp } from "@/lib/store"
 import type { AppUser, Church, UserRole } from "@/lib/types"
 import { churchSchema, inviteSchema } from "@/lib/validations"
 
@@ -396,10 +397,10 @@ function UsuariosTab() {
 }
 
 function DadosTab() {
-  const store = useAppStore()
   const loadDemoData = useApp((s) => s.loadDemoData)
   const clearData = useApp((s) => s.clearData)
   const [carregando, setCarregando] = React.useState(false)
+  const [baixando, setBaixando] = React.useState(false)
   const [apagar, setApagar] = React.useState(false)
   const [confirmacao, setConfirmacao] = React.useState("")
 
@@ -416,15 +417,16 @@ function DadosTab() {
     else setCarregando(false)
   }
 
-  function exportar() {
-    const { church, members, families, visits, transactions, events, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users } =
-      store.getState()
-    const dados = { church, members, families, visits, transactions, events, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users }
-    const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" })
+  async function exportar() {
+    setBaixando(true)
+    const r = await exportarDados().catch(() => null)
+    setBaixando(false)
+    if (!r?.ok) return void toast.error(r?.error ?? "Não foi possível baixar. Tente de novo.")
+    const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
-    a.download = `cada-ovelha-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `cada-ovelha-backup-${hojeISO()}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -432,7 +434,7 @@ function DadosTab() {
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader><CardTitle>Exportar dados</CardTitle><CardDescription>Baixe uma cópia completa de tudo o que está cadastrado (LGPD: portabilidade).</CardDescription></CardHeader>
-        <CardFooter><Button variant="outline" onClick={exportar}><Download /> Baixar backup (JSON)</Button></CardFooter>
+        <CardFooter><Button variant="outline" disabled={baixando} onClick={exportar}><Download /> {baixando ? "Preparando…" : "Baixar cópia (JSON)"}</Button></CardFooter>
       </Card>
       <Card>
         <CardHeader><CardTitle>Dados de exemplo</CardTitle><CardDescription>Para testar o sistema: troca todos os dados desta igreja por 148 membros fictícios.</CardDescription></CardHeader>
