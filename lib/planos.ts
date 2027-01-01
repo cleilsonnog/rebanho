@@ -15,9 +15,9 @@ export interface Plano {
 
 export const PLANOS: Plano[] = [
   { id: "semente", nome: "Semente", limite: 100, mes: 0, ano: 0 },
-  { id: "broto", nome: "Broto", limite: 300, mes: 19.9, ano: 199 },
-  { id: "arvore", nome: "Árvore", limite: 1000, mes: 39.9, ano: 399 },
-  { id: "floresta", nome: "Floresta", limite: null, mes: 69.9, ano: 699 },
+  { id: "broto", nome: "Broto", limite: 300, mes: 39.9, ano: 399 },
+  { id: "arvore", nome: "Árvore", limite: 1000, mes: 59.9, ano: 599 },
+  { id: "floresta", nome: "Floresta", limite: null, mes: 79.9, ano: 799 },
 ]
 
 /** Dias para escolher um plano depois de passar do limite; até lá, tudo continua igual. */
