@@ -6,10 +6,9 @@ import { useClerk } from "@clerk/nextjs"
 import { Award, Download, LogOut, PenLine, Printer, RotateCcw, Share } from "lucide-react"
 import { toast } from "sonner"
 
-import { Certificate } from "@/components/app/certificate"
+import { Certificate, CertificadosImpressos } from "@/components/app/certificate"
 import { FormFooter } from "@/components/app/form-footer"
 import { MemberCardBack, MemberCardFront } from "@/components/app/member-card"
-import { PrintArea } from "@/components/app/print-area"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -76,7 +75,7 @@ export function Certificados({ m, church, certificados }: { m: Member; church: C
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader><DialogTitle>Certificado de {aberto?.tipo}</DialogTitle></DialogHeader>
           {certificado}
-          {certificado && <PrintArea>{certificado}</PrintArea>}
+          {certificado && <CertificadosImpressos>{certificado}</CertificadosImpressos>}
           <DialogFooter>
             <Button onClick={() => window.print()}><Printer /> Imprimir ou salvar em PDF</Button>
           </DialogFooter>

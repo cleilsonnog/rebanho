@@ -6,10 +6,9 @@ import { Printer, Search } from "lucide-react"
 import { toast } from "sonner"
 
 import { AccessGuard } from "@/components/app/access-guard"
-import { Certificate } from "@/components/app/certificate"
+import { Certificate, CertificadosImpressos } from "@/components/app/certificate"
 import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader } from "@/components/app/page-header"
-import { PrintArea } from "@/components/app/print-area"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -154,13 +153,9 @@ function CertificadosContent() {
         </div>
       </div>
 
-      <PrintArea>
-        {escolhidos.map((m) => (
-          <div key={m.id} className="print-page">
-            <Certificate m={m} church={church} tipo={tipo} detalhe={detalhe} data={data} estilo={estilo} />
-          </div>
-        ))}
-      </PrintArea>
+      <CertificadosImpressos>
+        {escolhidos.map((m) => <Certificate key={m.id} m={m} church={church} tipo={tipo} detalhe={detalhe} data={data} estilo={estilo} />)}
+      </CertificadosImpressos>
     </>
   )
 }

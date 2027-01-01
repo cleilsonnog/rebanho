@@ -1,5 +1,8 @@
+import * as React from "react"
+
 import { LogoMark } from "@/components/brand"
 import { LogoImg } from "@/components/app/church-logo"
+import { PrintArea } from "@/components/app/print-area"
 import { formatDateLong } from "@/lib/format"
 import type { CertificateStyle, Church, Member } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -15,7 +18,24 @@ const TEXTO: Record<string, (detalhe: string) => string> = {
   Casamento: (d) => `celebrou casamento nesta igreja${d ? ` com ${d}` : ""}, diante de Deus e da comunidade.`,
 }
 
-/** Certificado no formato A4 deitado; dentro de `PrintArea` sai sozinho na impressão. */
+/**
+ * Certificados no papel: cada um numa folha A4 deitada. A margem zero no `@page` também tira a data e o link que o
+ * navegador escreve no alto e no rodapé; o respiro até a borda é dado pela própria folha.
+ */
+export function CertificadosImpressos({ children }: { children: React.ReactNode }) {
+  return (
+    <PrintArea>
+      <style>{"@page { size: A4 landscape; margin: 0 }"}</style>
+      {React.Children.map(children, (c) => (
+        <div className="print-page flex h-[209mm] w-[297mm] items-center justify-center overflow-hidden bg-white">
+          <div className="w-[274mm]">{c}</div>
+        </div>
+      ))}
+    </PrintArea>
+  )
+}
+
+/** Certificado no formato A4 deitado; para imprimir, use `CertificadosImpressos`. */
 export function Certificate({ m, church, tipo, detalhe, data, estilo }: { m: Member; church: Church; tipo: string; detalhe: string; data: string; estilo: CertificateStyle }) {
   return (
     <div
