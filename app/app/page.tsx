@@ -40,7 +40,7 @@ export default function DashboardPage() {
   const primeiroNome = useApp((s) => s.me.nome.split(" ")[0])
   const ligadoAoCadastro = useApp((s) => !!s.me.memberId)
   // O líder recebe só as células que lidera (lib/data.ts › cellScope): sem nenhuma, o painel fica vazio.
-  const liderSemCelula = useApp((s) => s.me.papel === "lider" && s.cells.length === 0)
+  const liderSemCelula = useApp((s) => s.me.papel === "lider" && s.cells.length === 0 && s.ministries.length === 0)
 
   const data = React.useMemo(() => {
     const ativos = members.filter((m) => m.status === "ativo")
@@ -112,10 +112,10 @@ export default function DashboardPage() {
 
       {liderSemCelula && (
         <div className="mb-4 rounded-xl border border-highlight/40 bg-highlight/10 p-4 text-sm">
-          <p className="font-medium">Você ainda não vê nenhuma célula.</p>
+          <p className="font-medium">Você ainda não vê ninguém.</p>
           <p className="mt-1 text-muted-foreground">
             {ligadoAoCadastro
-              ? "Seu acesso é de líder de célula, mas você ainda não é líder nem colíder de nenhuma. Peça à secretaria para colocar você numa célula (em Células)."
+              ? "Seu acesso é de líder, mas você ainda não lidera nenhuma célula nem ministério. Peça à secretaria para colocar você (em Células ou em Ministérios)."
               : "Seu acesso de líder ainda não está ligado ao seu cadastro de membro. Peça ao administrador para ligar em Configurações › Usuários."}
           </p>
         </div>

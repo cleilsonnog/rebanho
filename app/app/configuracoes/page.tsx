@@ -190,8 +190,14 @@ function UsuariosTab() {
   const members = useApp((s) => s.members)
   const nomeDe = (id?: string) => members.find((m) => m.id === id)?.nome
   const cells = useApp((s) => s.cells)
-  const semCelula = (id?: string) => !!id && !cells.some((c) => c.lideres.includes(id) || c.colideres.includes(id))
-  const AVISO_SEM_CELULA = "Ainda não é líder nem colíder de nenhuma célula: não verá ninguém até ser colocado numa célula (em Células)."
+  const ministries = useApp((s) => s.ministries)
+  /** Células e ministérios que a pessoa lidera: é o que o acesso de líder mostra. */
+  const lideraOQue = (id: string) => [
+    ...cells.filter((c) => c.lideres.includes(id) || c.colideres.includes(id)).map((c) => c.nome),
+    ...ministries.filter((m) => m.pessoas.some((p) => p.id === id && p.lider)).map((m) => m.nome),
+  ]
+  const naoLidera = (id?: string) => !!id && lideraOQue(id).length === 0
+  const AVISO_NAO_LIDERA = "Ainda não lidera nenhuma célula nem ministério: não verá ninguém até ser colocado (em Células ou em Ministérios)."
 
   function escolherMembro(id: string) {
     const m = members.find((x) => x.id === id)
@@ -261,19 +267,19 @@ function UsuariosTab() {
                     <Field>
                       <FieldLabel>Cadastro de membro do líder</FieldLabel>
                       <MemberPicker value={memberId} onChange={escolherMembro} placeholder="Quem é o líder no cadastro" />
-                      <FieldDescription>Ele verá e cuidará só das células em que for líder ou colíder.</FieldDescription>
-                      {semCelula(memberId) && !celulaId && <FieldDescription className="text-amber-700 dark:text-amber-400">{AVISO_SEM_CELULA}</FieldDescription>}
+                      <FieldDescription>Ele verá só as pessoas das células e dos ministérios que liderar.</FieldDescription>
+                      {naoLidera(memberId) && !celulaId && <FieldDescription className="text-amber-700 dark:text-amber-400">{AVISO_NAO_LIDERA}</FieldDescription>}
                       <FieldError>{errors.memberId}</FieldError>
                     </Field>
                   )}
                   {papel === "lider" && (
                     <Field>
-                      <FieldLabel>Célula</FieldLabel>
+                      <FieldLabel>Célula (se liderar uma)</FieldLabel>
                       <div className="grid grid-cols-[1fr_auto] gap-2">
                         <Select value={celulaId || "nenhuma"} onValueChange={(v) => setCelulaId(v === "nenhuma" ? "" : v)}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="nenhuma">Escolher depois (em Células)</SelectItem>
+                            <SelectItem value="nenhuma">Nenhuma, ou escolher depois</SelectItem>
                             {cells.map((c) => (
                               <SelectItem key={c.id} value={c.id}>{c.nome}{c.congregacao ? ` · ${c.congregacao}` : ""}</SelectItem>
                             ))}
@@ -348,14 +354,14 @@ function UsuariosTab() {
                         onChange={(id) => notify(updateUser(u.id, { memberId: id }), `Ligado ao cadastro de ${nomeDe(id)}`)}
                         placeholder="Ligar ao cadastro"
                       />
-                      {u.memberId && !semCelula(u.memberId) && (
+                      {u.memberId && !naoLidera(u.memberId) && (
                         <p className="mt-1 text-xs whitespace-normal text-muted-foreground">
-                          Lidera: {cells.filter((c) => c.lideres.includes(u.memberId!) || c.colideres.includes(u.memberId!)).map((c) => c.nome).join(", ")}
+                          Lidera: {lideraOQue(u.memberId).join(", ")}
                         </p>
                       )}
-                      {(!u.memberId || semCelula(u.memberId)) && (
+                      {(!u.memberId || naoLidera(u.memberId)) && (
                         <p className="mt-1 text-xs whitespace-normal text-amber-700 dark:text-amber-400">
-                          {u.memberId ? AVISO_SEM_CELULA : "Ligue ao cadastro de membro: sem isso o líder não vê ninguém."}
+                          {u.memberId ? AVISO_NAO_LIDERA : "Ligue ao cadastro de membro: sem isso o líder não vê ninguém."}
                         </p>
                       )}
                     </div>

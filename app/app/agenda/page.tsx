@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ChevronLeft, ChevronRight, Clock, MapPin, Plus, Trash2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, Clock, MapPin, Pencil, Plus, Repeat, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { FormFooter } from "@/components/app/form-footer"
@@ -9,17 +9,19 @@ import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
-import { MONTHS_LONG, dataDeHoje, formatDateLong } from "@/lib/format"
+import { DIAS_SEMANA, MONTHS_LONG, dataDeHoje, formatDate, formatDateLong, parseISO } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { ChurchEvent } from "@/lib/types"
-import { eventSchema } from "@/lib/validations"
+import { datasDoEvento, eventSchema, newEventSchema, type Escopo } from "@/lib/validations"
 import { cn } from "@/lib/utils"
 
 const TIPO: Record<ChurchEvent["tipo"], { label: string; className: string }> = {
@@ -32,9 +34,22 @@ const TIPO: Record<ChurchEvent["tipo"], { label: string; className: string }> = 
 const WEEK = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
-function NovoEvento({ open, onOpenChange, data }: { open: boolean; onOpenChange: (o: boolean) => void; data: string }) {
+const ESCOPOS: { value: Escopo; label: string }[] = [
+  { value: "este", label: "Só esta data" },
+  { value: "proximos", label: "Esta e as próximas" },
+]
+
+/** Cria ou edita um evento. Novo, pode se repetir toda semana; num que se repete, a mudança vale só para a data ou também para as próximas. */
+function EventoForm({ open, onOpenChange, data, evento: atual }: { open: boolean; onOpenChange: (o: boolean) => void; data: string; evento?: ChurchEvent }) {
   const addEvent = useApp((s) => s.addEvent)
-  const [tipo, setTipo] = React.useState<ChurchEvent["tipo"]>("culto")
+  const updateEvent = useApp((s) => s.updateEvent)
+  const [tipo, setTipo] = React.useState<ChurchEvent["tipo"]>(atual?.tipo ?? "culto")
+  const [dia, setDia] = React.useState(atual?.data ?? data)
+  const [repete, setRepete] = React.useState(false)
+  const [ate, setAte] = React.useState("")
+  const [escopo, setEscopo] = React.useState<Escopo>("este")
+  // Ano de 6 dígitos ou data pela metade não entram na conta (e não travam a tela).
+  const datas = repete && newEventSchema.shape.data.safeParse(dia).success && ate > dia && ate < `${Number(dia.slice(0, 4)) + 2}` ? datasDoEvento({ data: dia, repetirAte: ate }).length : 0
   const { errors, pending, submit, invalid } = useFormAction()
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -48,32 +63,39 @@ function NovoEvento({ open, onOpenChange, data }: { open: boolean; onOpenChange:
       descricao: String(f.get("descricao")),
       tipo,
     }
-    submit(eventSchema, evento, () => addEvent(evento), () => {
-      toast.success("Evento adicionado à agenda")
+    if (atual)
+      return submit(eventSchema, evento, () => updateEvent(atual.id, evento, escopo), (evs) => {
+        toast.success(evs.length > 1 ? `${evs.length} datas alteradas` : "Evento alterado")
+        onOpenChange(false)
+      })
+    if (repete && !ate) return void toast.error("Escolha até quando o evento se repete.")
+    const novo = { ...evento, repetirAte: repete ? ate : undefined }
+    submit(newEventSchema, novo, () => addEvent(novo), (evs) => {
+      toast.success(evs.length > 1 ? `${evs.length} datas adicionadas à agenda` : "Evento adicionado à agenda")
       onOpenChange(false)
     })
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Novo evento</DialogTitle></DialogHeader>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader><DialogTitle>{atual ? "Editar evento" : "Novo evento"}</DialogTitle></DialogHeader>
         <form onSubmit={onSubmit} noValidate>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="titulo">Título</FieldLabel>
-              <Input {...invalid("titulo")} id="titulo" name="titulo" required placeholder="Ex.: Culto de Santa Ceia" />
+              <Input {...invalid("titulo")} id="titulo" name="titulo" defaultValue={atual?.titulo} required placeholder="Ex.: Culto de Santa Ceia" />
               <FieldError>{errors.titulo}</FieldError>
             </Field>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-[1.5fr_1.1fr_1.1fr]">
               <Field>
                 <FieldLabel htmlFor="data">Data</FieldLabel>
-                <Input {...invalid("data")} id="data" name="data" type="date" defaultValue={data} required />
+                <Input {...invalid("data")} id="data" name="data" type="date" value={dia} onChange={(e) => setDia(e.target.value)} required />
                 <FieldError>{errors.data}</FieldError>
               </Field>
               <Field>
                 <FieldLabel htmlFor="hora">Hora</FieldLabel>
-                <Input {...invalid("hora")} id="hora" name="hora" type="time" defaultValue="19:00" required />
+                <Input {...invalid("hora")} id="hora" name="hora" type="time" defaultValue={atual?.hora ?? "19:00"} required />
                 <FieldError>{errors.hora}</FieldError>
               </Field>
               <Field>
@@ -86,17 +108,65 @@ function NovoEvento({ open, onOpenChange, data }: { open: boolean; onOpenChange:
             </div>
             <Field>
               <FieldLabel htmlFor="local">Local</FieldLabel>
-              <Input {...invalid("local")} id="local" name="local" defaultValue="Sede" required />
+              <Input {...invalid("local")} id="local" name="local" defaultValue={atual?.local ?? "Sede"} required />
               <FieldError>{errors.local}</FieldError>
             </Field>
             <Field>
               <FieldLabel htmlFor="descricao">Descrição</FieldLabel>
-              <Textarea {...invalid("descricao")} id="descricao" name="descricao" rows={3} />
+              <Textarea {...invalid("descricao")} id="descricao" name="descricao" rows={3} defaultValue={atual?.descricao} />
               <FieldError>{errors.descricao}</FieldError>
             </Field>
+            {!atual && (
+              <div className="space-y-3 rounded-lg border p-3">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Checkbox checked={repete} onCheckedChange={(c) => setRepete(c === true)} /> Repetir toda semana
+                </label>
+                {repete && (
+                  <Field>
+                    <FieldLabel htmlFor="ate">Até quando</FieldLabel>
+                    <Input {...invalid("repetirAte")} id="ate" type="date" min={dia} value={ate} onChange={(e) => setAte(e.target.value)} />
+                    {datas > 1 && <FieldDescription>{DIAS_SEMANA[parseISO(dia).getDay()]}, toda semana: {datas} datas.</FieldDescription>}
+                    <FieldError>{errors.repetirAte}</FieldError>
+                  </Field>
+                )}
+              </div>
+            )}
+            {atual?.serieId && (
+              <Field>
+                <FieldLabel>Este evento se repete toda semana. Mudar:</FieldLabel>
+                <RadioGroup value={escopo} onValueChange={(v) => setEscopo(v as Escopo)} className="flex flex-wrap gap-4">
+                  {ESCOPOS.map((x) => (
+                    <label key={x.value} className="flex items-center gap-2 text-sm"><RadioGroupItem value={x.value} /> {x.label}</label>
+                  ))}
+                </RadioGroup>
+              </Field>
+            )}
           </FieldGroup>
           <FormFooter pending={pending} onCancel={() => onOpenChange(false)} />
         </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Excluir um evento que se repete: só a data escolhida ou também as próximas. */
+function ExcluirSerie({ evento, onClose }: { evento?: ChurchEvent; onClose: () => void }) {
+  const removeEvent = useApp((s) => s.removeEvent)
+  const excluir = (escopo: Escopo) => {
+    onClose()
+    void notify(removeEvent(evento!.id, escopo), escopo === "este" ? "Evento excluído" : "Datas excluídas")
+  }
+  return (
+    <Dialog open={!!evento} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Excluir {evento?.titulo}</DialogTitle>
+          <DialogDescription>Este evento se repete toda semana. O que você quer excluir?</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => excluir("este")}>Só {evento && formatDate(evento.data)}</Button>
+          <Button variant="destructive" onClick={() => excluir("proximos")}>Esta e as próximas</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -108,7 +178,9 @@ export default function AgendaPage() {
   const pode = useApp((s) => canWrite(s.me.papel, "agenda"))
   const [cursor, setCursor] = React.useState(new Date(dataDeHoje().getFullYear(), dataDeHoje().getMonth(), 1))
   const [selected, setSelected] = React.useState(iso(dataDeHoje()))
-  const [open, setOpen] = React.useState(false)
+  const [form, setForm] = React.useState<{ open: boolean; evento?: ChurchEvent }>({ open: false })
+  const [excluindo, setExcluindo] = React.useState<ChurchEvent>()
+  const novo = () => setForm({ open: true })
 
   const porDia = React.useMemo(() => {
     const map = new Map<string, ChurchEvent[]>()
@@ -125,12 +197,12 @@ export default function AgendaPage() {
   return (
     <>
       <PageHeader title="Agenda" description="Cultos, reuniões, ensaios e eventos da igreja.">
-        {pode && <Button onClick={() => setOpen(true)}><Plus /> Novo evento</Button>}
+        {pode && <Button onClick={novo}><Plus /> Novo evento</Button>}
       </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <Card>
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{MONTHS_LONG[cursor.getMonth()]} {cursor.getFullYear()}</CardTitle>
             <div className="flex gap-1">
               <Button variant="outline" size="icon-sm" onClick={() => move(-1)} aria-label="Mês anterior"><ChevronLeft /></Button>
@@ -191,19 +263,31 @@ export default function AgendaPage() {
                 <p className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Clock className="size-3.5" />{e.hora}</span>
                   <span className="flex items-center gap-1"><MapPin className="size-3.5" />{e.local}</span>
+                  {e.serieId && <span className="flex items-center gap-1"><Repeat className="size-3.5" />Toda semana</span>}
                 </p>
                 {e.descricao && <p className="mt-2 text-sm text-muted-foreground">{e.descricao}</p>}
-                <Button variant="ghost" size="xs" className="mt-2 text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" hidden={!pode} onClick={() => confirm("Excluir este evento?") && notify(removeEvent(e.id), "Evento excluído")}>
-                  <Trash2 /> Remover
-                </Button>
+                {pode && (
+                  <div className="mt-2 flex gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+                    <Button variant="ghost" size="xs" onClick={() => setForm({ open: true, evento: e })}><Pencil /> Editar</Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="text-destructive"
+                      onClick={() => (e.serieId ? setExcluindo(e) : confirm("Excluir este evento?") && notify(removeEvent(e.id, "este"), "Evento excluído"))}
+                    >
+                      <Trash2 /> Remover
+                    </Button>
+                  </div>
+                )}
               </div>
             ))}
-            {pode && <Button variant="outline" className="w-full" onClick={() => setOpen(true)}><Plus /> Adicionar neste dia</Button>}
+            {pode && <Button variant="outline" className="w-full" onClick={novo}><Plus /> Adicionar neste dia</Button>}
           </CardContent>
         </Card>
       </div>
 
-      <NovoEvento key={`${open}${selected}`} open={open && pode} onOpenChange={setOpen} data={selected} />
+      <EventoForm key={`${form.open}${form.evento?.id}${selected}`} open={form.open && pode} onOpenChange={(open) => setForm({ open })} data={selected} evento={form.evento} />
+      <ExcluirSerie evento={excluindo} onClose={() => setExcluindo(undefined)} />
     </>
   )
 }

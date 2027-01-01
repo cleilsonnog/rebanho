@@ -92,15 +92,15 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   secretaria: "Secretaria",
   tesouraria: "Tesouraria",
   pastor: "Pastor(a)",
-  lider: "Líder de célula",
+  lider: "Líder",
 }
 
 export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   admin: ["Tudo, inclusive usuários e plano"],
-  secretaria: ["Membros", "Visitas", "Células", "Estudo da semana", "Escolas e turmas", "Certificados", "Carteirinhas", "Agenda", "Igreja toda ou só uma filial"],
+  secretaria: ["Membros", "Visitas", "Células", "Estudo da semana", "Escolas e turmas", "Ministérios", "Certificados", "Carteirinhas", "Agenda", "Igreja toda ou só uma filial"],
   tesouraria: ["Financeiro", "Relatórios financeiros", "Nomes dos membros, sem endereço ou contato"],
-  pastor: ["Membros", "Visitas", "Estudo da semana", "Reuniões de célula", "Escolas (consulta)", "Mapa", "Aniversários", "Agenda", "Igreja toda ou só uma filial"],
-  lider: ["Só as pessoas da sua célula", "Reuniões da célula: presença, visitantes e observações", "Agenda"],
+  pastor: ["Membros", "Visitas", "Estudo da semana", "Reuniões de célula", "Escolas (consulta)", "Ministérios (consulta)", "Mapa", "Aniversários", "Agenda", "Igreja toda ou só uma filial"],
+  lider: ["Só as pessoas da sua célula", "Reuniões da célula: presença, visitantes e observações", "Nome e telefone de quem serve no seu ministério", "Agenda"],
 }
 
 export const FORMA_PAGAMENTO_LABEL: Record<Transaction["formaPagamento"], string> = {

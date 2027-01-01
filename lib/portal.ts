@@ -5,7 +5,7 @@ import type { z } from "zod"
 import type { ActionResult } from "./action"
 import { ActionError } from "./church"
 import { db } from "./db"
-import { cellInclude, loadFiliais, toCertificate, toChurch, toEvent, toDate, toISO, toMember } from "./data"
+import { cellInclude, loadFiliais, memberInclude, toCertificate, toChurch, toEvent, toDate, toISO, toMember } from "./data"
 import { age, hojeISO } from "./format"
 import { contaLogada } from "./login"
 import { limitar } from "./rate-limit"
@@ -127,7 +127,7 @@ export async function carregarPortal(churchId: string, membroId: string): Promis
     db.member.findFirstOrThrow({
       where: { id: membroId, churchId },
       include: {
-        congregation: { select: { nome: true } },
+        ...memberInclude,
         cell: { include: { ...cellInclude, leaders: { where: { funcao: { in: ["lider", "colider"] } }, include: { member: { select: { nome: true } } } } } },
         enrollments: { include: { class: { include: { school: true, lessons: { include: { presencas: { where: { memberId: membroId } } } } } } } },
         certificates: { orderBy: { emitidoEm: "desc" } },

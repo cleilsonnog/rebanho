@@ -20,6 +20,7 @@ import type {
   IssuedCertificate,
   Member,
   MemberCorrection,
+  Ministry,
   School,
   SchoolClass,
   SchoolLesson,
@@ -33,9 +34,14 @@ export const toISO = (d: Date) => d.toISOString().slice(0, 10)
 export const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`)
 const toISOOpt = (d: Date | null) => (d ? toISO(d) : undefined)
 
-export const memberInclude = { congregation: { select: { nome: true } } } as const
+export const memberInclude = {
+  congregation: { select: { nome: true } },
+  ministries: { select: { ministry: { select: { nome: true } } }, orderBy: { ministry: { nome: "asc" } } },
+} as const
 
-export function toMember(r: P.Member & { congregation: { nome: string } | null }): Member {
+type MemberRow = P.Member & { congregation: { nome: string } | null; ministries: { ministry: { nome: string } }[] }
+
+export function toMember(r: MemberRow): Member {
   return {
     id: r.id,
     nome: r.nome,
@@ -49,7 +55,7 @@ export function toMember(r: P.Member & { congregation: { nome: string } | null }
     lng: r.lng ?? 0,
     congregacao: r.congregation?.nome ?? "",
     cargo: r.cargo,
-    ministerios: r.ministerios,
+    ministerios: r.ministries.map((m) => m.ministry.nome),
     status: r.status,
     batizado: r.batizado,
     dataBatismo: toISOOpt(r.dataBatismo),
@@ -92,6 +98,7 @@ export const toEvent = (r: P.Event): ChurchEvent => ({
   local: r.local,
   tipo: r.tipo,
   descricao: r.descricao ?? undefined,
+  serieId: r.serieId ?? undefined,
 })
 
 export const toCertificate = (r: P.Certificate): IssuedCertificate => ({
@@ -101,6 +108,31 @@ export const toCertificate = (r: P.Certificate): IssuedCertificate => ({
   estilo: r.estilo,
   emitidoEm: toISO(r.emitidoEm),
   detalhe: r.detalhe,
+})
+
+/** As pessoas do ministério que o usuário vê: quem é de uma filial, só as da filial. */
+export const ministryInclude = (user: P.ChurchUser) =>
+  ({
+    congregation: { select: { nome: true } },
+    members: {
+      where: { member: membrosScope(user) },
+      select: { lider: true, member: { select: { id: true, nome: true, telefone: true } } },
+      orderBy: [{ lider: "desc" }, { member: { nome: "asc" } }],
+    },
+  }) satisfies P.Prisma.MinistryInclude
+
+type MinistryRow = P.Ministry & {
+  congregation: { nome: string } | null
+  members: { lider: boolean; member: { id: string; nome: string; telefone: string } }[]
+}
+
+export const toMinistry = (r: MinistryRow): Ministry => ({
+  id: r.id,
+  nome: r.nome,
+  descricao: r.descricao,
+  funcoes: r.funcoes,
+  congregacao: r.congregation?.nome ?? "",
+  pessoas: r.members.map((m) => ({ ...m.member, lider: m.lider })),
 })
 
 export const cellInclude = {
@@ -241,6 +273,17 @@ export function cellScope(user: P.ChurchUser): P.Prisma.CellWhereInput {
   return { leaders: { some: { memberId: user.memberId ?? "-", funcao: { in: ["lider", "colider"] } } } }
 }
 
+/**
+ * Ministérios que o usuário vê: quem cuida das pessoas, todos (de uma filial, os da igreja toda e os dela); os demais,
+ * só os que lideram, pelo cadastro de membro ligado ao usuário.
+ */
+export function ministriesScope(user: P.ChurchUser): P.Prisma.MinistryWhereInput {
+  const filial = filialDe(user)
+  if (filial) return { OR: [{ congregationId: null }, { congregationId: filial }] }
+  if (memberScope(user.papel) === "completo") return {}
+  return { members: { some: { memberId: user.memberId ?? "-", lider: true } } }
+}
+
 export const toChurch = (r: P.Church, filiais: Filial[]): Church => ({
   id: r.id,
   nome: r.nome,
@@ -321,7 +364,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
   const turmas = { churchId, ...turmasVisiveis(user) }
   const professorSo = Object.keys(turmasVisiveis(user)).length > 0
 
-  const [filiais, members, families, correcoes, visits, transactions, events, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
+  const [filiais, members, families, correcoes, visits, transactions, events, ministries, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
     loadFiliais(church),
     db.member.findMany({ where: membrosWhere, include: memberInclude, orderBy: { nome: "asc" } }),
     // Só as famílias de quem a pessoa vê (o líder, as da célula; a filial, as da filial).
@@ -332,6 +375,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     pode("visitas") ? db.visit.findMany({ where: dosMembros, orderBy: { data: "desc" } }) : [],
     pode("financeiro") ? db.transaction.findMany({ where: { churchId }, orderBy: { data: "desc" } }) : [],
     db.event.findMany({ where: { churchId }, orderBy: [{ data: "asc" }, { hora: "asc" }] }),
+    db.ministry.findMany({ where: { churchId, ...ministriesScope(user) }, include: ministryInclude(user), orderBy: { nome: "asc" } }),
     pode("certificados") ? db.certificate.findMany({ where: dosMembros, orderBy: { emitidoEm: "desc" } }) : [],
     pode("celulas")
       ? db.cell.findMany({ where: { churchId, ...cellScope(user) }, include: cellInclude, orderBy: { nome: "asc" } })
@@ -364,6 +408,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     visits: visits.map(toVisit),
     transactions: transactions.map(toTransaction),
     events: events.map(toEvent),
+    ministries: ministries.map(toMinistry),
     certificates: certificates.map(toCertificate),
     cells: cells.map(toCell),
     cellMeetings: cellMeetings.map(toCellMeeting),

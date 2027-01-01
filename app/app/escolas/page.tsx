@@ -75,7 +75,7 @@ export default function EscolasPage() {
           const daEscola = turmas.filter((t) => t.escolaId === s.id)
           return (
             <Card key={s.id}>
-              <CardHeader className="flex-row items-start justify-between gap-3">
+              <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2"><GraduationCap className="size-5 text-primary" /> {s.nome}</CardTitle>
                   {s.descricao && <CardDescription className="mt-1">{s.descricao}</CardDescription>}

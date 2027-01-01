@@ -11,6 +11,7 @@ import {
   ChevronsUpDown,
   GraduationCap,
   HandCoins,
+  HandHeart,
   HeartHandshake,
   House,
   IdCard,
@@ -76,6 +77,7 @@ const NAV = [
     label: "Gestão",
     items: [
       { title: "Células", href: "/app/celulas", icon: House },
+      { title: "Ministérios", href: "/app/ministerios", icon: HandHeart },
       { title: "Escolas", href: "/app/escolas", icon: GraduationCap },
       { title: "Financeiro", href: "/app/financeiro", icon: HandCoins },
       { title: "Agenda", href: "/app/agenda", icon: CalendarDays },
@@ -86,14 +88,16 @@ const NAV = [
 ] as const
 
 /** Esconde do menu o que a função não usa. O servidor bloqueia de qualquer forma. */
-const VISIVEL: Record<string, (papel: UserRole, professor: boolean) => boolean> = {
+const VISIVEL: Record<string, (papel: UserRole, professor: boolean, liderMinisterio: boolean) => boolean> = {
   "/app/importar": (p) => canWrite(p, "membros"),
   "/app/visitas": (p) => canRead(p, "visitas"),
   "/app/mapa": (p) => canRead(p, "mapa"),
   "/app/carteirinhas": (p) => canRead(p, "certificados"),
   "/app/certificados": (p) => canRead(p, "certificados"),
   "/app/celulas": (p) => canRead(p, "celulas"),
-  // Tesouraria e líder de célula só veem Escolas se forem professores de alguma turma.
+  // Os demais, só se liderarem algum ministério.
+  "/app/ministerios": (p, _, lidera) => ["admin", "secretaria", "pastor"].includes(p) || lidera,
+  // Tesouraria e líder só veem Escolas se forem professores de alguma turma.
   "/app/escolas": (p, professor) => ["admin", "secretaria", "pastor"].includes(p) || professor,
   "/app/financeiro": (p) => canRead(p, "financeiro"),
   "/app/whatsapp": (p) => canRead(p, "whatsapp"),
@@ -110,6 +114,7 @@ export function AppSidebar() {
   const igrejaId = useApp((s) => s.church.id)
   const papel = me.papel
   const professor = useApp((s) => s.schoolClasses.length > 0)
+  const lidera = useApp((s) => s.ministries.length > 0)
   const nome = me.nome || me.email
   const birthdays = useApp(
     (s) => aniversariantesDaSemana(s.members).length
@@ -137,7 +142,7 @@ export function AppSidebar() {
 
       <SidebarContent>
         {/* Grupo sem nenhum item para a função não mostra nem o título. */}
-        {NAV.map((g) => ({ label: g.label, items: g.items.filter((item) => VISIVEL[item.href]?.(papel, professor) ?? true) })).filter((g) => g.items.length > 0).map((group) => (
+        {NAV.map((g) => ({ label: g.label, items: g.items.filter((item) => VISIVEL[item.href]?.(papel, professor, lidera) ?? true) })).filter((g) => g.items.length > 0).map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarMenu>

@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PARENTESCO_LABEL, STATUS_LABEL, formatDate } from "@/lib/format"
-import { CAMPOS, acharCabecalho, chaveCelula, contarFamilias, detectarColunas, emLotes, lerTelefones, marcarRepetidos, montarPessoas, semDDD, type Mapa, type Pessoa } from "@/lib/importacao"
+import { CAMPOS, acharCabecalho, chaveCelula, contarFamilias, detectarColunas, emLotes, lerTelefones, marcarRepetidos, montarPessoas, semDDD, simplificar, type Mapa, type Pessoa } from "@/lib/importacao"
 import { canWrite } from "@/lib/permissions"
 import { PlanilhaInvalida, lerPlanilha } from "@/lib/planilha"
 import { DIAS_TOLERANCIA } from "@/lib/planos"
@@ -102,6 +102,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
   const members = useApp((s) => s.members)
   const church = useApp((s) => s.church)
   const cells = useApp((s) => s.cells)
+  const ministries = useApp((s) => s.ministries)
   /** Quem não monta célula (o pastor) importa as pessoas sem ela. */
   const comCelulas = useApp((s) => canWrite(s.me.papel, "celulas"))
   const plano = usePlano()
@@ -122,10 +123,10 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
   const pessoas = React.useMemo(
     () =>
       marcarRepetidos(
-        montarPessoas(linhas, cabecalho, mapa, { congregacao: cong, permitidas: congregacoes, todas: church.congregacoes, igreja: church.endereco, cargos: CARGOS, ministerios: MINISTERIOS, ddd }),
+        montarPessoas(linhas, cabecalho, mapa, { congregacao: cong, permitidas: congregacoes, todas: church.congregacoes, igreja: church.endereco, cargos: CARGOS, ministerios: [...ministries.map((m) => m.nome), ...MINISTERIOS], ddd }),
         members
       ),
-    [linhas, cabecalho, mapa, cong, congregacoes, church, ddd, members]
+    [linhas, cabecalho, mapa, cong, congregacoes, church, ddd, members, ministries]
   )
   const entra = (p: Pessoa) => !p.erro && (escolhas[p.linha] ?? !p.repetido)
   const selecionadas = pessoas.filter(entra)
@@ -138,9 +139,12 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
   const familias = contarFamilias(selecionadas.map((p) => p.dados))
   const existentes = new Set(cells.map((c) => chaveCelula(c.nome)))
   const celulasNovas = new Set(selecionadas.flatMap((p) => (p.dados.celula ? [chaveCelula(p.dados.celula)] : [])).filter((c) => !existentes.has(c))).size
+  const jaTem = new Set(ministries.map((m) => simplificar(m.nome)))
+  const ministeriosNovos = new Set(selecionadas.flatMap((p) => p.dados.ministerios.map(simplificar)).filter((m) => m && !jaTem.has(m))).size
   const cria = [
     familias && (familias === 1 ? "1 família" : `${NUMERO.format(familias)} famílias`),
     celulasNovas && (celulasNovas === 1 ? "1 célula" : `${NUMERO.format(celulasNovas)} células`),
+    ministeriosNovos && (ministeriosNovos === 1 ? "1 ministério" : `${NUMERO.format(ministeriosNovos)} ministérios`),
   ].filter(Boolean)
   const novosAtivos = selecionadas.filter((p) => p.dados.status === "ativo").length
   const limite = plano?.plano.limite ?? null
@@ -150,6 +154,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
     const lotes = emLotes(selecionadas.map((p) => p.dados))
     let feitas = 0
     let semCelula = 0
+    let semMinisterio = 0
     setEnviando(0)
     try {
       for (const lote of lotes) {
@@ -161,6 +166,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
         }
         feitas += r.data.membros.length
         semCelula += r.data.semCelula
+        semMinisterio += r.data.semMinisterio
         setEnviando(feitas)
       }
     } finally {
@@ -168,6 +174,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
     }
     toast.success(feitas === 1 ? "1 pessoa importada" : `${NUMERO.format(feitas)} pessoas importadas`)
     if (semCelula) toast.warning(`${NUMERO.format(semCelula)} ${semCelula === 1 ? "pessoa ficou" : "pessoas ficaram"} sem célula`, { description: "A célula delas é de outra filial." })
+    if (semMinisterio) toast.warning(`${NUMERO.format(semMinisterio)} ${semMinisterio === 1 ? "pessoa ficou" : "pessoas ficaram"} sem algum ministério`, { description: "O ministério é de outra filial." })
     router.push("/app/membros")
   }
 
@@ -263,7 +270,7 @@ function Conferir({ arquivo, trocar }: { arquivo: Arquivo; trocar: () => void })
             <p className="text-sm text-muted-foreground">Repetidas ficam desmarcadas. Marque se for outra pessoa com o mesmo nome.</p>
             {cria.length > 0 && (
               <p className="text-sm">
-                Também {cria.length === 1 && cria[0]!.toString().startsWith("1 ") ? "será criada" : "serão criadas"} {cria.join(" e ")}.
+                O sistema também vai criar {new Intl.ListFormat("pt-BR").format(cria.map(String))}.
                 {celulasNovas > 0 && " Depois, complete o líder, o dia e o local em Células."}
               </p>
             )}

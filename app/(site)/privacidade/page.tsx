@@ -92,7 +92,8 @@ export default function PrivacidadePage() {
           </li>
           <li>
             Endereços, mapa e anotações de visitas pastorais só vão para o administrador, a secretaria e o pastor. O líder de
-            célula recebe apenas as pessoas da sua célula, sem posição no mapa. A tesouraria recebe só os nomes, sem
+            célula recebe apenas as pessoas da sua célula, sem posição no mapa. O líder de ministério recebe só o nome e o telefone de quem serve no
+            ministério dele. A tesouraria recebe só os nomes, sem
             endereço nem contato. A secretaria ou o pastor de uma filial pode ficar restrito aos dados dela.
           </li>
           <li>

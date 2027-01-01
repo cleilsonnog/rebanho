@@ -11,11 +11,13 @@ import * as events from "./actions/events"
 import * as families from "./actions/families"
 import * as finance from "./actions/finance"
 import * as members from "./actions/members"
+import * as ministries from "./actions/ministries"
 import * as portal from "./actions/portal"
 import * as schools from "./actions/schools"
 import * as users from "./actions/users"
 import * as visits from "./actions/visits"
 import { situacaoPlano } from "./planos"
+import type { Escopo } from "./validations"
 import type {
   AppData,
   AppUser,
@@ -28,6 +30,7 @@ import type {
   ChurchEvent,
   IssuedCertificate,
   Member,
+  Ministry,
   School,
   SchoolClass,
   SchoolLesson,
@@ -64,8 +67,13 @@ interface AppState extends AppData {
   addTransaction: (t: Input<typeof finance.createTransaction>) => Promise<ActionResult<Transaction>>
   removeTransaction: (id: string) => Promise<ActionResult>
 
-  addEvent: (e: Input<typeof events.createEvent>) => Promise<ActionResult<ChurchEvent>>
-  removeEvent: (id: string) => Promise<ActionResult>
+  addEvent: (e: Input<typeof events.createEvent>) => Promise<ActionResult<ChurchEvent[]>>
+  updateEvent: (id: string, e: Parameters<typeof events.updateEvent>[1], escopo: Escopo) => Promise<ActionResult<ChurchEvent[]>>
+  /** Devolve os ids excluídos (num evento que se repete, podem ser vários). */
+  removeEvent: (id: string, escopo: Escopo) => Promise<ActionResult<string[]>>
+
+  saveMinistry: (id: string | undefined, m: Parameters<typeof ministries.saveMinistry>[1]) => Promise<ActionResult<Ministry>>
+  removeMinistry: (id: string) => Promise<ActionResult>
 
   addCell: (c: Input<typeof cells.createCell>) => Promise<ActionResult<Cell>>
   updateCell: (id: string, c: Input<typeof cells.createCell>) => Promise<ActionResult<Cell>>
@@ -121,6 +129,33 @@ const porNome = <T extends { nome: string }>(xs: T[]) => xs.sort((a, b) => a.nom
 /** Turma salva no lugar da antiga, sem mexer na ordem da lista. */
 const putClass = (list: SchoolClass[], t: SchoolClass) => (list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? t : x)) : [t, ...list])
 
+/** Eventos novos ou alterados no lugar dos antigos, em ordem de dia e hora. */
+function putEvents(list: ChurchEvent[], novos: ChurchEvent[]) {
+  const ids = new Set(novos.map((e) => e.id))
+  return [...list.filter((e) => !ids.has(e.id)), ...novos].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
+}
+
+/** A ficha mudou: a lista de cada ministério acompanha (quem entrou, quem saiu, nome e telefone). */
+const comMembro = (list: Ministry[], m: Member) =>
+  list.map((x) => {
+    const antes = x.pessoas.find((p) => p.id === m.id)
+    const outras = x.pessoas.filter((p) => p.id !== m.id)
+    if (!m.ministerios.includes(x.nome)) return antes ? { ...x, pessoas: outras } : x
+    return { ...x, pessoas: ordenarPessoas([...outras, { id: m.id, nome: m.nome, telefone: m.telefone, lider: antes?.lider ?? false }]) }
+  })
+
+const ordenarPessoas = (ps: Ministry["pessoas"]) => ps.sort((a, b) => Number(b.lider) - Number(a.lider) || a.nome.localeCompare(b.nome, "pt-BR"))
+
+/** O ministério mudou (ou foi excluído, sem `novo`): a ficha de cada pessoa acompanha. */
+const comMinisterio = (members: Member[], antigo: Ministry | undefined, novo?: Ministry) => {
+  const serve = new Set(novo?.pessoas.map((p) => p.id))
+  return members.map((m) => {
+    const outros = m.ministerios.filter((n) => n !== antigo?.nome && n !== novo?.nome)
+    if (!serve.has(m.id)) return outros.length === m.ministerios.length ? m : { ...m, ministerios: outros }
+    return { ...m, ministerios: [...outros, novo!.nome].sort((a, b) => a.localeCompare(b, "pt-BR")) }
+  })
+}
+
 const semPessoa = (id: string) => (ids: string[]) => ids.filter((x) => x !== id)
 
 const byDateDesc = <T extends { data: string }>(xs: T[]) => xs.sort((a, b) => b.data.localeCompare(a.data))
@@ -129,17 +164,20 @@ function createAppStore(data: AppData) {
   return createStore<AppState>()((set) => ({
     ...data,
 
-    addMember: (m) => apply(members.createMember(m), (member) => set((s) => ({ members: [member, ...s.members] }))),
+    addMember: (m) => apply(members.createMember(m), (member) => set((s) => ({ members: [member, ...s.members], ministries: comMembro(s.ministries, member) }))),
     addMembers: (ms) =>
       apply(members.importMembers(ms), (r) =>
         set((s) => ({
           members: [...r.membros, ...s.members],
           families: porNome([...s.families, ...r.familias]),
           cells: r.celulas.reduce(putCell, s.cells),
+          ministries: porNome([...s.ministries.filter((x) => !r.ministerios.some((n) => n.id === x.id)), ...r.ministerios]),
         }))
       ),
     updateMember: (id, m) =>
-      apply(members.updateMember(id, m), (member) => set((s) => ({ members: s.members.map((x) => (x.id === id ? member : x)) }))),
+      apply(members.updateMember(id, m), (member) =>
+        set((s) => ({ members: s.members.map((x) => (x.id === id ? member : x)), ministries: comMembro(s.ministries, member) }))
+      ),
     removeMember: (id) =>
       apply(members.deleteMember(id), () =>
         set((s) => ({
@@ -148,6 +186,7 @@ function createAppStore(data: AppData) {
           families: s.families.filter((f) => s.members.some((x) => x.id !== id && x.familiaId === f.id)),
           visits: s.visits.filter((v) => v.membroId !== id),
           certificates: s.certificates.filter((c) => c.membroId !== id),
+          ministries: s.ministries.map((x) => ({ ...x, pessoas: x.pessoas.filter((p) => p.id !== id) })),
           cells: s.cells.map((c) => ({
             ...c,
             lideres: semPessoa(id)(c.lideres),
@@ -183,7 +222,7 @@ function createAppStore(data: AppData) {
 
     resolveCorrection: (c) =>
       apply(portal.resolveCorrection(c), (membro) =>
-        set((s) => ({ correcoes: s.correcoes.filter((x) => x.id !== c.id), members: s.members.map((m) => (m.id === membro.id ? membro : m)) }))
+        set((s) => ({ correcoes: s.correcoes.filter((x) => x.id !== c.id), members: s.members.map((m) => (m.id === membro.id ? membro : m)), ministries: comMembro(s.ministries, membro) }))
       ),
     updatePortalSettings: (p) => apply(portal.updatePortalSettings(p), (cfg) => set((s) => ({ church: { ...s.church, portal: cfg } }))),
 
@@ -225,10 +264,22 @@ function createAppStore(data: AppData) {
       apply(finance.deleteTransaction(id), () => set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) }))),
 
     addEvent: (e) =>
-      apply(events.createEvent(e), (ev) =>
-        set((s) => ({ events: [...s.events, ev].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)) }))
+      apply(events.createEvent(e), (novos) => set((s) => ({ events: putEvents(s.events, novos) }))),
+    updateEvent: (id, e, escopo) => apply(events.updateEvent(id, e, escopo), (evs) => set((s) => ({ events: putEvents(s.events, evs) }))),
+    removeEvent: (id, escopo) =>
+      apply(events.deleteEvent(id, escopo), (ids) => set((s) => ({ events: s.events.filter((e) => !ids.includes(e.id)) }))),
+
+    saveMinistry: (id, m) =>
+      apply(ministries.saveMinistry(id, m), (salvo) =>
+        set((s) => ({
+          ministries: porNome([...s.ministries.filter((x) => x.id !== salvo.id), salvo]),
+          members: comMinisterio(s.members, s.ministries.find((x) => x.id === salvo.id), salvo),
+        }))
       ),
-    removeEvent: (id) => apply(events.deleteEvent(id), () => set((s) => ({ events: s.events.filter((e) => e.id !== id) }))),
+    removeMinistry: (id) =>
+      apply(ministries.deleteMinistry(id), () =>
+        set((s) => ({ ministries: s.ministries.filter((x) => x.id !== id), members: comMinisterio(s.members, s.ministries.find((x) => x.id === id)) }))
+      ),
 
     addCell: (c) => apply(cells.createCell(c), (cell) => set((s) => ({ cells: putCell(s.cells, cell) }))),
     updateCell: (id, c) => apply(cells.updateCell(id, c), (cell) => set((s) => ({ cells: putCell(s.cells, cell) }))),

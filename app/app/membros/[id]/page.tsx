@@ -47,7 +47,7 @@ function FamiliaCard({ m, podeEditar, comEndereco }: { m: Member; podeEditar: bo
 
   return (
     <Card className="lg:col-span-3">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2"><Users className="size-5 text-primary" /> {familia?.nome ?? "Família"}</CardTitle>
         {podeEditar && (
           <div className="flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ function PortalCard({ m }: { m: Member }) {
 
   return (
     <Card className="lg:col-span-3">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2">
           <KeyRound className="size-5 text-primary" /> Portal do membro
           {m.portal ? <Badge>Liberado</Badge> : <Badge variant="secondary">Não liberado</Badge>}
@@ -280,7 +280,7 @@ export default function MembroPage() {
 
         <TabsContent value="visitas">
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Histórico de visitas</CardTitle>
               <Button size="sm" asChild><Link href={`/app/visitas?nova=1&membro=${m.id}`}><HeartHandshake /> Registrar visita</Link></Button>
             </CardHeader>
@@ -337,7 +337,7 @@ export default function MembroPage() {
 
         <TabsContent value="documentos">
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Certificados emitidos</CardTitle>
               <Button size="sm" variant="outline" asChild><Link href={`/app/certificados?membro=${m.id}`}><Award /> Emitir certificado</Link></Button>
             </CardHeader>

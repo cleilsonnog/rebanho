@@ -72,6 +72,7 @@ model Church {
   schoolLessons SchoolLesson[]
   families      Family[]
   correcoes     MemberCorrection[]
+  ministries    Ministry[]
   logo          ChurchLogo?
 }
 
@@ -121,23 +122,24 @@ model ChurchUser {
 
 /// Sede ou filial da igreja. A primeira (mais antiga) é a sede e usa o endereço da igreja.
 model Congregation {
-  id        String       @id @default(cuid())
-  churchId  String
-  church    Church       @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  nome      String
-  dirigente String       @default("")
-  telefone  String       @default("")
-  rua       String       @default("")
-  numero    String       @default("")
-  bairro    String       @default("")
-  cidade    String       @default("")
-  uf        String       @default("") @db.Char(2)
-  cep       String       @default("")
-  lat       Float?
-  lng       Float?
-  members   Member[]
-  cells     Cell[]
-  users     ChurchUser[]
+  id         String       @id @default(cuid())
+  churchId   String
+  church     Church       @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  nome       String
+  dirigente  String       @default("")
+  telefone   String       @default("")
+  rua        String       @default("")
+  numero     String       @default("")
+  bairro     String       @default("")
+  cidade     String       @default("")
+  uf         String       @default("") @db.Char(2)
+  cep        String       @default("")
+  lat        Float?
+  lng        Float?
+  members    Member[]
+  cells      Cell[]
+  users      ChurchUser[]
+  ministries Ministry[]
 
   @@unique([churchId, nome])
 }
@@ -198,6 +200,7 @@ model Member {
   lat         Float?
   lng         Float?
   cargo       String       @default("Membro")
+  /// Sem uso desde 02/01/2027: virou Ministry/MinistryMember. Fica até a etapa 2 das Escalas, para dar para voltar a versão.
   ministerios String[]
   status      MemberStatus @default(ativo)
   batizado    Boolean      @default(false)
@@ -220,6 +223,7 @@ model Member {
   schoolAttendances SchoolAttendance[]
   churchUser        ChurchUser?
   correcoes         MemberCorrection[]
+  ministries        MinistryMember[]
 
   @@index([churchId, nome])
   @@index([churchId, status])
@@ -310,8 +314,42 @@ model Event {
   local     String
   tipo      EventType
   descricao String?
+  /// Igual em todas as datas de um evento que se repete; vazio = evento avulso.
+  serieId   String?
 
   @@index([churchId, data])
+  @@index([serieId])
+}
+
+/// Ministério (Louvor, Recepção…): quem serve, quem lidera e as funções que existem nele.
+model Ministry {
+  id             String        @id @default(cuid())
+  churchId       String
+  church         Church        @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  nome           String
+  descricao      String        @default("")
+  /// Ex.: Louvor = voz, violão, bateria. Serão usadas nas escalas.
+  funcoes        String[]
+  /// Só de uma filial; vazio = igreja toda.
+  congregationId String?
+  congregation   Congregation? @relation(fields: [congregationId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+
+  members MinistryMember[]
+
+  @@unique([churchId, nome])
+}
+
+/// Quem serve no ministério. O líder, pelo cadastro de membro ligado ao usuário, vê as pessoas dele.
+model MinistryMember {
+  ministryId String
+  ministry   Ministry @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  memberId   String
+  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  lider      Boolean  @default(false)
+
+  @@id([ministryId, memberId])
+  @@index([memberId])
 }
 
 enum CertificateStyle {

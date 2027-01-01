@@ -154,7 +154,7 @@ function VisitasContent() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle>Histórico</CardTitle>
             <Select value={resp} onValueChange={setResp}>
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>

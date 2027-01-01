@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
@@ -14,7 +15,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useFormAction } from "@/hooks/use-form-action"
 import { ESTADO_CIVIL_LABEL, STATUS_LABEL, hojeISO } from "@/lib/format"
-import { CARGOS, MINISTERIOS } from "@/lib/listas"
+import { CARGOS } from "@/lib/listas"
 import { canWrite } from "@/lib/permissions"
 import { useApp, useCongregacoesPermitidas } from "@/lib/store"
 import type { Member } from "@/lib/types"
@@ -45,8 +46,9 @@ export function MemberForm({ member }: { member?: Member }) {
   const congregacoes = useCongregacoesPermitidas()
   const cidadeIgreja = useApp((s) => s.church.endereco)
   const members = useApp((s) => s.members)
-  // Os da lista e os que a igreja trouxe na importação.
-  const ministerios = React.useMemo(() => [...new Set([...MINISTERIOS, ...members.flatMap((m) => m.ministerios)])], [members])
+  const daIgreja = useApp((s) => s.ministries)
+  // Os da igreja e os que a pessoa já tem e quem edita não vê (de outra filial).
+  const ministerios = [...new Set([...daIgreja.map((m) => m.nome), ...(member?.ministerios ?? [])])]
   // Sugestões de bairro: os que já aparecem no cadastro desta igreja.
   const bairros = React.useMemo(() => [...new Set(members.map((m) => m.endereco.bairro).filter(Boolean))].sort(), [members])
   const addMember = useApp((s) => s.addMember)
@@ -246,6 +248,11 @@ export function MemberForm({ member }: { member?: Member }) {
         <Card>
           <CardHeader><CardTitle>Ministérios</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 gap-2">
+            {ministerios.length === 0 && (
+              <p className="col-span-2 text-sm text-muted-foreground">
+                Nenhum ministério cadastrado ainda. Crie em <Link href="/app/ministerios" className="text-primary underline">Ministérios</Link>.
+              </p>
+            )}
             {ministerios.map((min) => (
               <label key={min} className="flex items-center gap-2 text-sm">
                 <Checkbox

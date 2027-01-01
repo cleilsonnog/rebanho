@@ -144,6 +144,28 @@ export const eventSchema = z.object({
   descricao: opcional(1000),
 })
 
+const somarDias = (iso: string, dias: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10)
+
+/** Evento novo; com `repetirAte`, um por semana, no mesmo dia da semana, até essa data. */
+export const newEventSchema = eventSchema
+  .extend({ repetirAte: dataOpcional })
+  .refine((e) => !e.repetirAte || e.repetirAte >= somarDias(e.data, 7), {
+    path: ["repetirAte"],
+    message: "Para repetir, escolha uma data pelo menos uma semana depois",
+  })
+  .refine((e) => !e.repetirAte || e.repetirAte <= somarDias(e.data, 366), { path: ["repetirAte"], message: "Repita por no máximo um ano" })
+
+/** Datas do evento: só a dele, ou uma por semana até `repetirAte`. */
+export function datasDoEvento({ data, repetirAte }: { data: string; repetirAte?: string }) {
+  const datas = [data]
+  while (repetirAte && somarDias(datas.at(-1)!, 7) <= repetirAte) datas.push(somarDias(datas.at(-1)!, 7))
+  return datas
+}
+
+/** Num evento que se repete: mudar (ou excluir) só esta data, ou esta e as próximas. */
+export const escopoSchema = z.enum(["este", "proximos"])
+export type Escopo = z.infer<typeof escopoSchema>
+
 export const certificatesSchema = z.object({
   membroIds: z.array(id).min(1, "Escolha ao menos uma pessoa").max(500, "Emita no máximo 500 por vez"),
   tipo: obrigatorio(80, "Tipo"),
@@ -205,6 +227,20 @@ export const schoolClassSchema = z.object({
   professores: membroIds(5, "Escolha no máximo 5 professores").refine((p) => p.length > 0, "Escolha ao menos um professor"),
   alunos: membroIds(300, "Alunos demais numa turma"),
 })
+
+export const ministrySchema = z
+  .object({
+    nome: obrigatorio(60, "Nome do ministério"),
+    descricao: texto(500),
+    /** Filial (nome); vazio = igreja toda. */
+    congregacao: texto(100),
+    funcoes: z
+      .array(texto(40))
+      .transform((fs) => [...new Map(fs.filter(Boolean).map((f) => [f.toLowerCase(), f])).values()])
+      .refine((fs) => fs.length <= 30, "Use no máximo 30 funções"),
+    lideres: membroIds(10, "Escolha no máximo 10 líderes"),
+    voluntarios: membroIds(500, "Pessoas demais num ministério"),
+  })
 
 export const familySchema = z.object({
   nome: obrigatorio(80, "Nome da família"),

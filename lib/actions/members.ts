@@ -1,14 +1,15 @@
 "use server"
 
+import { randomUUID } from "node:crypto"
 import { z } from "zod"
 
 import { secureAction } from "../action"
 import { ActionError } from "../church"
 import { db } from "../db"
-import { cellInclude, filialDe, memberInclude, membrosScope, toCell, toDate, toFamily, toMember } from "../data"
+import { cellInclude, filialDe, memberInclude, membrosScope, ministryInclude, toCell, toDate, toFamily, toMember, toMinistry } from "../data"
 import type { ChurchUser } from "../generated/prisma/client"
 import { aproximar, bairrosGuardados, chaveBairro, consultarBairro, espera, posicaoDoMembro, type Ponto } from "../geocode"
-import { chaveCelula } from "../importacao"
+import { chaveCelula, simplificar } from "../importacao"
 import { exigirVaga } from "../limite"
 import { canWrite } from "../permissions"
 import { limitar } from "../rate-limit"
@@ -31,7 +32,23 @@ function congregationId(mapa: Awaited<ReturnType<typeof congregacoes>>, nome: st
   return c.id
 }
 
-function toRow({ endereco, congregacao: _c, nascimento, dataBatismo, membroDesde, observacoes, lat: _lat, lng: _lng, ...m }: MemberData) {
+/**
+ * Ids dos ministérios marcados na ficha, pelo nome. Quem é de uma filial só acrescenta os da igreja toda e os da filial;
+ * os outros em que a pessoa já servia (`atuais`) continuam.
+ */
+async function ministeriosDaFicha(churchId: string, nomes: string[], user: ChurchUser, atuais: string[] = []) {
+  if (nomes.length === 0) return []
+  const minha = filialDe(user)
+  const todos = new Map((await db.ministry.findMany({ where: { churchId } })).map((m) => [simplificar(m.nome), m]))
+  return [...new Set(nomes.map((nome) => {
+    const m = todos.get(simplificar(nome))
+    if (!m) throw new ActionError(`O ministério "${nome}" não existe mais. Recarregue a página.`)
+    if (minha && m.congregationId && m.congregationId !== minha && !atuais.includes(m.id)) throw new ActionError(`O ministério ${m.nome} é de outra filial.`)
+    return m.id
+  }))]
+}
+
+function toRow({ endereco, congregacao: _c, ministerios: _m, nascimento, dataBatismo, membroDesde, observacoes, lat: _lat, lng: _lng, ...m }: MemberData) {
   return {
     ...m,
     ...endereco,
@@ -48,8 +65,9 @@ export async function createMember(input: MemberInput) {
   return secureAction("membros", memberSchema, input, async (m, { church, user }, registrar) => {
     await exigirVaga(church, m.status === "ativo" ? 1 : 0)
     const congs = await congregacoes(church.id)
+    const ministerios = await ministeriosDaFicha(church.id, m.ministerios, user)
     const row = await db.member.create({
-      data: { ...toRow(m), ...(await posicaoDoMembro(m.endereco)), churchId: church.id, congregationId: congregationId(congs, m.congregacao, user) },
+      data: { ...toRow(m), ministries: { create: ministerios.map((ministryId) => ({ ministryId })) }, ...(await posicaoDoMembro(m.endereco)), churchId: church.id, congregationId: congregationId(congs, m.congregacao, user) },
       include: memberInclude,
     })
     registrar(`Cadastrou o membro ${row.nome}`)
@@ -61,11 +79,19 @@ export async function updateMember(id: string, input: MemberInput) {
   const schema = z.object({ id: idSchema, member: memberSchema })
   return secureAction("membros", schema, { id, member: input }, async ({ id, member: m }, { church, user }, registrar) => {
     const congs = await congregacoes(church.id)
-    const atual = await db.member.findFirstOrThrow({ where: { id, churchId: church.id, ...membrosScope(user) } })
+    const atual = await db.member.findFirstOrThrow({ where: { id, churchId: church.id, ...membrosScope(user) }, include: { ministries: true } })
+    const serve = atual.ministries.map((x) => x.ministryId)
+    const ministerios = await ministeriosDaFicha(church.id, m.ministerios, user, serve)
     await exigirVaga(church, m.status === "ativo" && atual.status !== "ativo" ? 1 : 0)
     const row = await db.member.update({
       where: { id, churchId: church.id },
-      data: { ...toRow(m), ...(await posicaoDoMembro(m.endereco, atual)), congregationId: congregationId(congs, m.congregacao, user) },
+      data: {
+        ...toRow(m),
+        ...(await posicaoDoMembro(m.endereco, atual)),
+        congregationId: congregationId(congs, m.congregacao, user),
+        // Só o que mudou: quem já servia continua, inclusive como líder.
+        ministries: { deleteMany: { ministryId: { notIn: ministerios } }, create: ministerios.filter((x) => !serve.includes(x)).map((ministryId) => ({ ministryId })) },
+      },
       include: memberInclude,
     })
     registrar(`Editou o cadastro de ${row.nome}`)
@@ -84,7 +110,8 @@ export async function deleteMember(id: string) {
 
 /**
  * Grava um lote da planilha. Cria as famílias com duas pessoas ou mais (sempre novas: nome igual ao de uma família do
- * cadastro não prova que é a mesma) e põe cada um na célula de mesmo nome, criando a que não existe só com o nome.
+ * cadastro não prova que é a mesma) e põe cada um na célula e nos ministérios de mesmo nome, criando os que não existem
+ * só com o nome.
  * Tudo ou nada: se algo falhar, o lote inteiro não entra.
  */
 export async function importMembers(input: ImportInput[]) {
@@ -129,11 +156,26 @@ export async function importMembers(input: ImportInput[]) {
           return c && (!minha || c.congregationId === minha) ? c.id : null
         }
 
+        // Ministério novo de quem é de uma filial nasce na filial.
+        const ministerios = new Map((await tx.ministry.findMany({ where: { churchId } })).map((x) => [simplificar(x.nome), x]))
+        // Com grafias diferentes na planilha, vale a primeira.
+        const criarMin = new Map<string, string>()
+        for (const nome of ms.flatMap((m) => m.ministerios)) {
+          const k = simplificar(nome)
+          if (k && !ministerios.has(k) && !criarMin.has(k)) criarMin.set(k, nome)
+        }
+        const minNovos = criarMin.size ? await tx.ministry.createManyAndReturn({ data: [...criarMin.values()].map((nome) => ({ churchId, nome, congregationId: minha })) }) : []
+        for (const x of minNovos) ministerios.set(simplificar(x.nome), x)
+        const ministeriosDe = (m: (typeof ms)[number]) =>
+          [...new Set(m.ministerios.flatMap((n) => ministerios.get(simplificar(n)) ?? []))].filter((x) => !minha || !x.congregationId || x.congregationId === minha)
+        const ids = ms.map(() => randomUUID())
+
         const rows = await tx.member.createManyAndReturn({
           data: ms.map(({ familia, celula: _c, ...m }, i) => {
             const centro = guardados.get(chaveBairro(m.endereco))
             const familyId = familia ? (familiaId.get(familia.chave) ?? null) : null
             return {
+              id: ids[i],
               ...toRow(m),
               ...(centro ? aproximar(centro) : { lat: null, lng: null }),
               churchId,
@@ -144,10 +186,19 @@ export async function importMembers(input: ImportInput[]) {
             }
           }),
         })
+        const serve = ms.flatMap((m, i) => ministeriosDe(m).map((x) => ({ memberId: ids[i], ministryId: x.id, nome: x.nome })))
+        await tx.ministryMember.createMany({ data: serve.map(({ memberId, ministryId }) => ({ memberId, ministryId })) })
         const usadas = [...new Set(rows.flatMap((r) => r.cellId ?? []))]
         return {
           rows,
           familias,
+          serve,
+          ministeriosNovos: minNovos.length,
+          ministerios: serve.length
+            ? await tx.ministry.findMany({ where: { churchId, id: { in: [...new Set(serve.map((x) => x.ministryId))] } }, include: ministryInclude(user) })
+            : [],
+          /** Quem veio com ministério de outra filial: a pessoa entrou, mas sem ele. */
+          semMinisterio: ms.filter((m) => ministeriosDe(m).length < new Set(m.ministerios.map(simplificar).filter(Boolean)).size).length,
           celulasNovas: criadas.length,
           celulas: usadas.length ? await tx.cell.findMany({ where: { churchId, id: { in: usadas } }, include: cellInclude }) : [],
           /** Células de outra filial: a pessoa entrou, mas sem célula. */
@@ -157,10 +208,18 @@ export async function importMembers(input: ImportInput[]) {
       { timeout: 30_000 }
     )
 
-    const extras = [r.familias.length && `${r.familias.length} ${r.familias.length === 1 ? "família" : "famílias"}`, r.celulasNovas && `${r.celulasNovas} ${r.celulasNovas === 1 ? "célula nova" : "células novas"}`].filter(Boolean)
-    registrar(`Importou ${r.rows.length} ${r.rows.length === 1 ? "membro" : "membros"}${extras.length ? `, com ${extras.join(" e ")}` : ""}`)
+    const extras = [r.familias.length && `${r.familias.length} ${r.familias.length === 1 ? "família" : "famílias"}`, r.celulasNovas && `${r.celulasNovas} ${r.celulasNovas === 1 ? "célula nova" : "células novas"}`, r.ministeriosNovos && `${r.ministeriosNovos} ${r.ministeriosNovos === 1 ? "ministério novo" : "ministérios novos"}`].filter(Boolean)
+    registrar(`Importou ${r.rows.length} ${r.rows.length === 1 ? "membro" : "membros"}${extras.length ? `, com ${extras.join(", ")}` : ""}`)
     return {
-      membros: r.rows.map((m) => toMember({ ...m, congregation: m.congregationId ? { nome: nomes.get(m.congregationId)! } : null })),
+      membros: r.rows.map((m) =>
+        toMember({
+          ...m,
+          congregation: m.congregationId ? { nome: nomes.get(m.congregationId)! } : null,
+          ministries: r.serve.filter((x) => x.memberId === m.id).map((x) => ({ ministry: { nome: x.nome } })),
+        })
+      ),
+      ministerios: r.ministerios.map(toMinistry),
+      semMinisterio: r.semMinisterio,
       familias: r.familias.map(toFamily),
       celulas: r.celulas.map(toCell),
       semCelula: r.semCelula,

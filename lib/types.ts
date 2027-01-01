@@ -26,6 +26,7 @@ export interface Member {
   lng: number
   congregacao: string
   cargo: string
+  /** Nomes dos ministérios em que serve. */
   ministerios: string[]
   status: MemberStatus
   batizado: boolean
@@ -77,6 +78,19 @@ export interface ChurchEvent {
   local: string
   tipo: "culto" | "reuniao" | "evento" | "ensaio" | "curso"
   descricao?: string
+  /** Igual em todas as datas de um evento que se repete. */
+  serieId?: string
+}
+
+/** As pessoas vêm com nome e telefone: o líder do ministério não recebe o cadastro delas. */
+export interface Ministry {
+  id: string
+  nome: string
+  descricao: string
+  funcoes: string[]
+  /** Filial do ministério; vazio = igreja toda. */
+  congregacao: string
+  pessoas: { id: string; nome: string; telefone: string; lider: boolean }[]
 }
 
 export interface IssuedCertificate {
@@ -237,6 +251,8 @@ export interface AppData {
   visits: Visit[]
   transactions: Transaction[]
   events: ChurchEvent[]
+  /** Todos, para quem cuida das pessoas; os demais, só os que lideram (lib/data.ts › ministriesScope). */
+  ministries: Ministry[]
   certificates: IssuedCertificate[]
   cells: Cell[]
   /** Reuniões dos últimos 12 meses. */

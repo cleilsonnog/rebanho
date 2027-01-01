@@ -18,7 +18,7 @@ const recente = (iso: string) => {
   return new Date(date(iso).getTime() + Math.max(0, semanas) * SEMANA)
 }
 
-/** Apaga famílias, escolas, estudos, células, membros, visitas, lançamentos, eventos, certificados e congregações da igreja. */
+/** Apaga famílias, escolas, ministérios, estudos, células, membros, visitas, lançamentos, eventos, certificados e congregações da igreja. */
 export async function clearChurchData(tx: Prisma.TransactionClient, churchId: string) {
   const where = { churchId }
   // Quem tinha acesso só a uma filial fica desativado (as filiais vão ser apagadas): o admin reativa e
@@ -33,6 +33,7 @@ export async function clearChurchData(tx: Prisma.TransactionClient, churchId: st
   await tx.member.deleteMany({ where })
   await tx.family.deleteMany({ where })
   await tx.event.deleteMany({ where })
+  await tx.ministry.deleteMany({ where })
   await tx.congregation.deleteMany({ where })
 }
 
@@ -46,7 +47,7 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
   const memberId = new Map(seedMembers.map((m) => [m.id, randomUUID()]))
 
   await tx.member.createMany({
-    data: seedMembers.map(({ id, endereco, congregacao, nascimento, dataBatismo, membroDesde, ...m }) => ({
+    data: seedMembers.map(({ id, endereco, congregacao, nascimento, dataBatismo, membroDesde, ministerios: _min, ...m }) => ({
       ...m,
       ...endereco,
       id: memberId.get(id),
@@ -78,7 +79,8 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
   })
 
   await tx.event.createMany({
-    data: seedEvents.map(({ id: _id, data, ...e }) => ({ ...e, churchId, data: recente(data) })),
+    // Os cultos e a EBD são os que se repetem toda semana: cada um é uma série.
+    data: seedEvents.map(({ id: _id, data, ...e }) => ({ ...e, churchId, data: recente(data), serieId: SEMANAIS.has(e.titulo) ? `${churchId}-${e.titulo}` : null })),
   })
 
   await tx.certificate.createMany({
@@ -90,10 +92,33 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
     })),
   })
 
+  await insertDemoMinistries(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoCells(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoSchools(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoFamilies(tx, churchId, (id) => memberId.get(id)!)
   await tx.cellStudy.createMany({ data: ESTUDOS.map(({ semana, ...e }) => ({ ...e, churchId, semana: recente(semana) })) })
+}
+
+const SEMANAIS = new Set(["Escola Bíblica Dominical", "Culto de Celebração", "Culto de Oração"])
+
+const FUNCOES_EXEMPLO: Record<string, string[] | undefined> = {
+  Louvor: ["Voz", "Violão", "Teclado", "Baixo", "Bateria"],
+  Recepção: ["Porta", "Estacionamento", "Visitantes"],
+  Mídia: ["Som", "Projeção", "Transmissão"],
+  Infantil: ["Professor", "Auxiliar"],
+}
+
+/** Os ministérios marcados nos membros de exemplo, cada um com até dois adultos na liderança. */
+async function insertDemoMinistries(tx: Prisma.TransactionClient, churchId: string, novoId: (seedId: string) => string) {
+  const nomes = [...new Set(seedMembers.flatMap((m) => m.ministerios))]
+  const criados = await tx.ministry.createManyAndReturn({ data: nomes.map((nome) => ({ churchId, nome, funcoes: FUNCOES_EXEMPLO[nome] ?? [] })) })
+  await tx.ministryMember.createMany({
+    data: criados.flatMap(({ id: ministryId, nome }) => {
+      const pessoas = seedMembers.filter((m) => m.ministerios.includes(nome))
+      const lideres = new Set(pessoas.filter((m) => m.status === "ativo" && m.nascimento <= "2000-01-01").slice(0, 2).map((m) => m.id))
+      return pessoas.map((m) => ({ ministryId, memberId: novoId(m.id), lider: lideres.has(m.id) }))
+    }),
+  })
 }
 
 const ESTUDOS = [

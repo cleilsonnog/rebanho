@@ -99,7 +99,7 @@ function ReuniaoForm({
   return (
     <form onSubmit={onSubmit} noValidate>
       <Card>
-        <CardHeader className="flex-row flex-wrap items-end justify-between gap-3">
+        <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2"><ClipboardCheck className="size-4 text-primary" /> Reunião</CardTitle>
             <CardDescription>{meeting ? "Reunião já lançada. Você pode corrigir e salvar de novo." : "Marque quem veio e anote os visitantes."}</CardDescription>
