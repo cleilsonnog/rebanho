@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { CalendarCheck, CalendarClock, CalendarPlus, Check, Pencil, Trash2, UserMinus, X } from "lucide-react"
+import { CalendarCheck, CalendarClock, CalendarPlus, Check, MessageCircle, Pencil, Trash2, UserMinus, X } from "lucide-react"
 
 import { AccessGuard } from "@/components/app/access-guard"
 import { AgendarDialog, RegistrarDialog, useResponsaveis } from "@/components/app/atendimento-dialogs"
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { notify } from "@/hooks/use-form-action"
-import { MONTHS_LONG, TIPO_ATENDIMENTO_LABEL, dataDeHoje, formatDate, hojeISO, parseISO, quando } from "@/lib/format"
+import { MONTHS_LONG, TIPO_ATENDIMENTO_LABEL, avisoAgendamento, dataDeHoje, formatDate, hojeISO, parseISO, quando, whatsappLink } from "@/lib/format"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { Appointment } from "@/lib/types"
@@ -33,6 +33,7 @@ function VisitasContent() {
   const visits = useApp((s) => s.visits)
   const appointments = useApp((s) => s.appointments)
   const members = useApp((s) => s.members)
+  const igreja = useApp((s) => s.church.nome)
   const removeVisit = useApp((s) => s.removeVisit)
   const removeAppointment = useApp((s) => s.removeAppointment)
   const pode = useApp((s) => canWrite(s.me.papel, "visitas"))
@@ -89,11 +90,18 @@ function VisitasContent() {
                     <Badge variant="outline">{TIPO_ATENDIMENTO_LABEL[a.tipo]}</Badge>
                     <Badge variant="secondary">{a.motivo}</Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">{[a.responsavel, a.tipo === "visita" && m.endereco.bairro, m.telefone].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-muted-foreground">{[a.responsavel, a.tipo === "visita" && m.endereco.bairro, m.telefone || "sem telefone"].filter(Boolean).join(" · ")}</p>
                   {a.observacao && <p className="mt-1 text-sm">{a.observacao}</p>}
                 </div>
                 {pode && (
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 flex-wrap gap-1">
+                    {a.data >= hoje && m.telefone && (
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={whatsappLink(m.telefone, avisoAgendamento(a, m.nome, igreja))} target="_blank" rel="noreferrer" aria-label={`Avisar ${m.nome} pelo WhatsApp`}>
+                          <MessageCircle /> Avisar
+                        </a>
+                      </Button>
+                    )}
                     {a.data <= hoje && (
                       <Button size="sm" variant="outline" onClick={() => setJanela({ tipo: "registrar", agendamento: a })}><Check /> Registrar</Button>
                     )}

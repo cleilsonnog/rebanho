@@ -1,4 +1,4 @@
-import type { Endereco, Member, MemberStatus, Parentesco, SituacaoAluno, TipoAtendimento, Transaction, UserRole } from "./types"
+import type { Appointment, Endereco, Member, MemberStatus, Parentesco, SituacaoAluno, TipoAtendimento, Transaction, UserRole } from "./types"
 
 const diaNoBrasil = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" })
 
@@ -173,6 +173,16 @@ export function quando(a: { data: string; hora: string }) {
 }
 
 export const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]
+
+/**
+ * Aviso do agendamento para mandar à pessoa no WhatsApp. Não diz o motivo nem a observação: outra pessoa da casa pode ler.
+ * Usa a data por extenso, e não "amanhã", porque a mensagem pode ser lida depois.
+ */
+export function avisoAgendamento(a: Pick<Appointment, "tipo" | "data" | "hora" | "responsavel">, nome: string, igreja: string) {
+  const dia = `dia ${formatDate(a.data)} (${DIAS_SEMANA[parseISO(a.data).getDay()].toLowerCase()})${a.hora && `, às ${a.hora}`}`
+  const oQue = a.tipo === "gabinete" ? `Seu atendimento no gabinete pastoral com ${a.responsavel} está marcado para ${dia}.` : `Sua visita com ${a.responsavel} está marcada para ${dia}.`
+  return `Olá, ${nome.split(" ")[0]}! Aqui é da ${igreja}. ${oQue} ${a.hora ? "Você pode confirmar, por favor?" : "Qual horário fica melhor para você?"}`
+}
 
 /** Segunda-feira da semana da data (aaaa-mm-dd). As semanas vão de segunda a domingo. */
 export function inicioDaSemana(iso: string) {

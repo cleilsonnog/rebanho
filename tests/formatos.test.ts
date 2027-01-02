@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { fluxoMensal, porCategoria, somar } from "@/components/app/fluxo"
-import { diaDe, hojeISO, lerValor, linhaEndereco, mensagemPara, semAcento, whatsappLink } from "@/lib/format"
+import { avisoAgendamento, diaDe, hojeISO, lerValor, linhaEndereco, mensagemPara, semAcento, whatsappLink } from "@/lib/format"
 import { canRead } from "@/lib/permissions"
 import type { Transaction } from "@/lib/types"
 import { transactionSchema, visitSchema } from "@/lib/validations"
@@ -52,6 +52,19 @@ describe("link do WhatsApp", () => {
     ["5562 3333-4444", "556233334444"],
     ["(55) 99999-8888", "5555999998888"],
   ])("%s", (telefone, numero) => expect(whatsappLink(telefone)).toBe(`https://wa.me/${numero}`))
+})
+
+describe("aviso do agendamento", () => {
+  const a = { tipo: "gabinete", data: "2027-01-04", hora: "15:00", responsavel: "Pr. Samuel", motivo: "Luto", observacao: "Ligar antes" } as const
+
+  it("diz dia, hora e com quem, sem o motivo nem a observação", () => {
+    const texto = avisoAgendamento(a, "Maria da Silva", "Igreja Teste")
+    expect(texto).toBe("Olá, Maria! Aqui é da Igreja Teste. Seu atendimento no gabinete pastoral com Pr. Samuel está marcado para dia 04/01/2027 (segunda), às 15:00. Você pode confirmar, por favor?")
+  })
+
+  it("sem hora, pergunta o horário", () => {
+    expect(avisoAgendamento({ ...a, tipo: "visita", hora: "" }, "Maria", "Igreja Teste")).toContain("Sua visita com Pr. Samuel está marcada para dia 04/01/2027 (segunda). Qual horário")
+  })
 })
 
 describe("textos", () => {
