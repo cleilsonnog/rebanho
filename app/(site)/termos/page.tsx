@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { contatoWhatsApp } from "@/lib/contato"
+import { contatoWhatsApp, RESPONSAVEL } from "@/lib/contato"
 import { formatDateLong, whatsappLink } from "@/lib/format"
 import { VERSAO_TERMOS } from "@/lib/termos-versao"
 
@@ -34,6 +34,10 @@ export default function TermosPage() {
           Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), a <strong>igreja é a controladora</strong> dos dados
           dos seus membros: é ela quem decide o que cadastrar e para quê. O <strong>Cada Ovelha é o operador</strong>:
           guarda e processa esses dados apenas para prestar o serviço, conforme as instruções da igreja.
+        </p>
+        <p>
+          O Cada Ovelha é oferecido por <strong>{RESPONSAVEL.nome}</strong>, pessoa física, que responde por ele. Contato:{" "}
+          <a href={`mailto:${RESPONSAVEL.email}`} className="text-primary underline">{RESPONSAVEL.email}</a>.
         </p>
       </Secao>
 
@@ -116,15 +120,17 @@ export default function TermosPage() {
           de terceiros. Se estes termos mudarem, cada pessoa precisa aceitar a versão nova para continuar usando, e avisaremos o administrador da igreja antes que as mudanças entrem em
           vigor.
         </p>
-        {contato && (
-          <p>
-            Dúvidas sobre estes termos:{" "}
-            <a href={whatsappLink(contato)} target="_blank" rel="noreferrer" className="text-primary underline">WhatsApp do Cada Ovelha</a>.
-          </p>
-        )}
+        <p>
+          Dúvidas sobre estes termos: <a href={`mailto:${RESPONSAVEL.email}`} className="text-primary underline">{RESPONSAVEL.email}</a>
+          {contato ? (
+            <>
+              {" "}ou{" "}
+              <a href={whatsappLink(contato)} target="_blank" rel="noreferrer" className="text-primary underline">WhatsApp do Cada Ovelha</a>
+            </>
+          ) : null}
+          .
+        </p>
       </Secao>
-
-      <p className="pt-6 text-sm">Texto modelo: revise com seu jurídico antes de publicar.</p>
     </article>
   )
 }

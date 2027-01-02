@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { contatoWhatsApp } from "@/lib/contato"
+import { contatoWhatsApp, RESPONSAVEL } from "@/lib/contato"
 import { formatDateLong, whatsappLink } from "@/lib/format"
 import { VERSAO_TERMOS } from "@/lib/termos-versao"
 
@@ -26,6 +26,10 @@ export default function PrivacidadePage() {
         classifica como dado pessoal sensível. Por isso, o Cada Ovelha trata essas informações apenas para a gestão da igreja
         contratante. As responsabilidades de cada parte estão nos{" "}
         <Link href="/termos" className="text-primary underline">Termos de Serviço e Responsabilidade</Link>.
+      </p>
+      <p>
+        O responsável pelo Cada Ovelha é <strong>{RESPONSAVEL.nome}</strong>, que também atende os assuntos de privacidade:{" "}
+        <a href={`mailto:${RESPONSAVEL.email}`} className="text-primary underline">{RESPONSAVEL.email}</a>.
       </p>
 
       <Secao titulo="O que coletamos">
@@ -187,10 +191,11 @@ export default function PrivacidadePage() {
       <Secao titulo="Seus direitos">
         <p>
           O titular pode pedir acesso, correção, portabilidade ou exclusão dos seus dados à secretaria da sua igreja, que é
-          a responsável por eles, ou a nós
+          a responsável por eles, ou a nós, pelo e-mail{" "}
+          <a href={`mailto:${RESPONSAVEL.email}`} className="text-primary underline">{RESPONSAVEL.email}</a>
           {contato ? (
             <>
-              , pelo{" "}
+              {" "}ou pelo{" "}
               <a href={whatsappLink(contato)} target="_blank" rel="noreferrer" className="text-primary underline">WhatsApp do Cada Ovelha</a>
             </>
           ) : null}
@@ -201,8 +206,6 @@ export default function PrivacidadePage() {
           que está guardado da igreja, inclusive o histórico de alterações.
         </p>
       </Secao>
-
-      <p className="pt-6 text-sm">Texto modelo: revise com seu jurídico antes de publicar.</p>
     </article>
   )
 }
