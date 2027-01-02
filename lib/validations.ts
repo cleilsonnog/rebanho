@@ -107,10 +107,26 @@ export const importMembersSchema = z
   .min(1, "Nenhuma pessoa para importar")
   .max(1000, "Importe no máximo 1000 pessoas por vez")
 
+const tipoAtendimento = z.enum(["visita", "gabinete"], "Escolha visita ou gabinete")
+
+/** Visita ou gabinete marcado para hoje ou depois. Sem hora = a combinar. */
+export const appointmentSchema = z.object({
+  membroId: id,
+  tipo: tipoAtendimento,
+  data: data.refine((v) => v >= hojeISO(), "Escolha hoje ou uma data futura"),
+  hora: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida")]),
+  responsavel: obrigatorio(80, "Responsável"),
+  motivo: obrigatorio(60, "Motivo"),
+  observacao: texto(500),
+})
+
 export const visitSchema = z
   .object({
     membroId: id,
-    data: data.refine((v) => v <= hojeISO(), "A visita não pode estar no futuro"),
+    tipo: tipoAtendimento.default("visita"),
+    /** O agendamento que está sendo registrado: sai da agenda. */
+    agendamentoId: id.optional(),
+    data: data.refine((v) => v <= hojeISO(), "A data não pode estar no futuro. Para marcar, use Agendar"),
     responsavel: obrigatorio(80, "Responsável"),
     motivo: obrigatorio(60, "Motivo"),
     notas: obrigatorio(2000, "Anotações"),
@@ -118,7 +134,7 @@ export const visitSchema = z
   })
   .refine((v) => !v.proximaVisita || v.proximaVisita >= v.data, {
     path: ["proximaVisita"],
-    message: "A próxima visita deve ser depois desta",
+    message: "A próxima data deve ser depois desta",
   })
 
 export const transactionSchema = z.object({

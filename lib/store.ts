@@ -20,6 +20,7 @@ import { situacaoPlano } from "./planos"
 import type { Escopo } from "./validations"
 import type {
   AppData,
+  Appointment,
   AppUser,
   Cell,
   CellMeeting,
@@ -35,7 +36,6 @@ import type {
   SchoolClass,
   SchoolLesson,
   Transaction,
-  Visit,
   WhatsAppSettings,
 } from "./types"
 
@@ -61,8 +61,11 @@ interface AppState extends AppData {
   /** Devolve quantas pessoas receberam o endereço. */
   copyFamilyAddress: (f: Input<typeof families.copyFamilyAddress>) => ReturnType<typeof families.copyFamilyAddress>
 
-  addVisit: (v: Input<typeof visits.createVisit>) => Promise<ActionResult<Visit>>
+  /** Registra o que aconteceu; tira da agenda o agendamento e marca a próxima data, se houver. */
+  addVisit: (v: Input<typeof visits.createVisit>) => ReturnType<typeof visits.createVisit>
   removeVisit: (id: string) => Promise<ActionResult>
+  saveAppointment: (id: string | undefined, a: Parameters<typeof visits.saveAppointment>[1]) => Promise<ActionResult<Appointment>>
+  removeAppointment: (id: string) => Promise<ActionResult>
 
   addTransaction: (t: Input<typeof finance.createTransaction>) => Promise<ActionResult<Transaction>>
   removeTransaction: (id: string) => Promise<ActionResult>
@@ -135,6 +138,10 @@ function putEvents(list: ChurchEvent[], novos: ChurchEvent[]) {
   return [...list.filter((e) => !ids.has(e.id)), ...novos].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
 }
 
+/** Agendamento novo ou remarcado no lugar do antigo, em ordem de dia e hora (como o servidor manda). */
+const putAppointment = (list: Appointment[], a: Appointment) =>
+  [...list.filter((x) => x.id !== a.id), a].sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora))
+
 /** A ficha mudou: a lista de cada ministério acompanha (quem entrou, quem saiu, nome e telefone). */
 const comMembro = (list: Ministry[], m: Member) =>
   list.map((x) => {
@@ -185,6 +192,7 @@ function createAppStore(data: AppData) {
           // A família de quem era a última pessoa dela some junto (o servidor faz o mesmo).
           families: s.families.filter((f) => s.members.some((x) => x.id !== id && x.familiaId === f.id)),
           visits: s.visits.filter((v) => v.membroId !== id),
+          appointments: s.appointments.filter((a) => a.membroId !== id),
           certificates: s.certificates.filter((c) => c.membroId !== id),
           ministries: s.ministries.map((x) => ({ ...x, pessoas: x.pessoas.filter((p) => p.id !== id) })),
           cells: s.cells.map((c) => ({
@@ -255,8 +263,16 @@ function createAppStore(data: AppData) {
         set((s) => ({ members: s.members.map((m) => (alvo.has(m.id) ? { ...m, endereco, lat, lng } : m)) }))
       }),
 
-    addVisit: (v) => apply(visits.createVisit(v), (visit) => set((s) => ({ visits: byDateDesc([visit, ...s.visits]) }))),
+    addVisit: (v) =>
+      apply(visits.createVisit(v), ({ visita, proximo }) =>
+        set((s) => {
+          const agenda = s.appointments.filter((a) => a.id !== v.agendamentoId)
+          return { visits: byDateDesc([visita, ...s.visits]), appointments: proximo ? putAppointment(agenda, proximo) : agenda }
+        })
+      ),
     removeVisit: (id) => apply(visits.deleteVisit(id), () => set((s) => ({ visits: s.visits.filter((v) => v.id !== id) }))),
+    saveAppointment: (id, a) => apply(visits.saveAppointment(id, a), (salvo) => set((s) => ({ appointments: putAppointment(s.appointments, salvo) }))),
+    removeAppointment: (id) => apply(visits.deleteAppointment(id), () => set((s) => ({ appointments: s.appointments.filter((a) => a.id !== id) }))),
 
     addTransaction: (t) =>
       apply(finance.createTransaction(t), (tr) => set((s) => ({ transactions: byDateDesc([tr, ...s.transactions]) }))),

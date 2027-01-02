@@ -47,14 +47,31 @@ export interface Family {
   nome: string
 }
 
+export type TipoAtendimento = "visita" | "gabinete"
+
+/** Visita ou atendimento no gabinete que já aconteceu. */
 export interface Visit {
   id: string
   membroId: string
+  tipo: TipoAtendimento
   data: string
   responsavel: string
   motivo: string
   notas: string
   proximaVisita?: string
+}
+
+/** Visita ou gabinete marcado, ainda não registrado. */
+export interface Appointment {
+  id: string
+  membroId: string
+  tipo: TipoAtendimento
+  data: string
+  /** Vazia = hora a combinar. */
+  hora: string
+  responsavel: string
+  motivo: string
+  observacao: string
 }
 
 export type TransactionType = "entrada" | "saida"
@@ -249,6 +266,8 @@ export interface AppData {
   church: Church
   members: Member[]
   visits: Visit[]
+  /** Agenda pastoral, em ordem de dia e hora; só para quem vê as visitas. */
+  appointments: Appointment[]
   transactions: Transaction[]
   events: ChurchEvent[]
   /** Todos, para quem cuida das pessoas; os demais, só os que lideram (lib/data.ts › ministriesScope). */

@@ -21,9 +21,10 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { MONTHS, MONTHS_LONG, age, ageBands, dataDeHoje, aniversariantesDaSemana, formatAxisBRL, formatBRL, hojeISO, inicioDaSemana, parseISO } from "@/lib/format"
+import { MONTHS, MONTHS_LONG, TIPO_ATENDIMENTO_LABEL, age, ageBands, dataDeHoje, aniversariantesDaSemana, formatAxisBRL, formatBRL, hojeISO, inicioDaSemana, parseISO, quando } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
+import { cn } from "@/lib/utils"
 
 const ageConfig = { total: { label: "Pessoas", color: "var(--chart-1)" } } satisfies ChartConfig
 
@@ -33,7 +34,7 @@ const genderConfig = {
 } satisfies ChartConfig
 
 export default function DashboardPage() {
-  const { members, transactions, visits, events, church } = useApp()
+  const { members, transactions, visits, appointments, events, church } = useApp()
   const papel = useApp((s) => s.me.papel)
   const veFinanceiro = canRead(papel, "financeiro")
   const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(hojeISO())))
@@ -81,9 +82,11 @@ export default function DashboardPage() {
       genero,
       aniversariantes,
       semVisita,
+      // Os atrasados também, para alguém registrar ou remarcar.
+      agendaPastoral: appointments.slice(0, 6),
       proximos: events.filter((e) => e.data >= hojeISO()).slice(0, 5),
     }
-  }, [members, transactions, visits, events])
+  }, [members, transactions, visits, appointments, events])
 
   const totalGenero = data.genero.reduce((a, g) => a + g.total, 0) || 1
 
@@ -257,13 +260,34 @@ export default function DashboardPage() {
         </Card>
       </div>
 
+      {canRead(papel, "visitas") && data.agendaPastoral.length > 0 && (
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><HeartHandshake className="size-4 text-primary" /> Visitas e gabinete marcados</CardTitle>
+            <CardAction>
+              <Button variant="ghost" size="sm" asChild><Link href="/app/visitas">Ver agenda</Link></Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {data.agendaPastoral.map((a) => (
+              <Link key={a.id} href="/app/visitas" className="min-w-0 rounded-lg border p-3 hover:bg-muted">
+                <p className="truncate text-sm font-medium">{members.find((m) => m.id === a.membroId)?.nome}</p>
+                <p className={cn("truncate text-xs", a.data < hojeISO() ? "text-destructive" : "text-muted-foreground")}>
+                  {TIPO_ATENDIMENTO_LABEL[a.tipo]} · {quando(a)} · {a.responsavel}
+                </p>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {canRead(papel, "visitas") && (
         <Card className="mt-4">
           <CardHeader>
             <CardTitle>Precisam de atenção</CardTitle>
             <CardDescription>Membros afastados sem visita nos últimos 60 dias ({data.semVisita.length})</CardDescription>
             <CardAction>
-              <Button variant="outline" size="sm" asChild><Link href="/app/visitas?nova=1">Agendar visita</Link></Button>
+              <Button variant="outline" size="sm" asChild><Link href="/app/visitas?agendar=1">Agendar visita</Link></Button>
             </CardAction>
           </CardHeader>
           <CardContent>

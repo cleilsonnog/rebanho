@@ -60,6 +60,7 @@ model Church {
   congregations Congregation[]
   members       Member[]
   visits        Visit[]
+  appointments  Appointment[]
   transactions  Transaction[]
   events        Event[]
   certificates  Certificate[]
@@ -214,6 +215,7 @@ model Member {
   updatedAt DateTime @updatedAt
 
   visits            Visit[]
+  appointments      Appointment[]
   transactions      Transaction[]
   certificates      Certificate[]
   cellRoles         CellLeader[]
@@ -250,18 +252,45 @@ model Family {
   @@index([churchId])
 }
 
+enum TipoAtendimento {
+  visita
+  gabinete
+}
+
+/// Visita ou atendimento no gabinete que já aconteceu. O que está marcado para depois fica em Appointment.
 model Visit {
-  id            String    @id @default(cuid())
+  id            String          @id @default(cuid())
   churchId      String
-  church        Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  church        Church          @relation(fields: [churchId], references: [id], onDelete: Cascade)
   memberId      String
-  member        Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  data          DateTime  @db.Date
+  member        Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  data          DateTime        @db.Date
   responsavel   String
   motivo        String
   notas         String
-  proximaVisita DateTime? @db.Date
-  createdAt     DateTime  @default(now())
+  tipo          TipoAtendimento @default(visita)
+  /// O que foi combinado no dia; a data que vale é a da agenda (Appointment), que pode ter sido remarcada.
+  proximaVisita DateTime?       @db.Date
+  createdAt     DateTime        @default(now())
+
+  @@index([churchId, data])
+}
+
+/// Agenda pastoral: visita ou gabinete marcado. Sai daqui quando é registrado (vira Visit) ou cancelado.
+model Appointment {
+  id          String          @id @default(cuid())
+  churchId    String
+  church      Church          @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  tipo        TipoAtendimento
+  data        DateTime        @db.Date
+  /// Vazia = hora a combinar.
+  hora        String          @default("") @db.VarChar(5)
+  responsavel String
+  motivo      String
+  observacao  String          @default("")
+  createdAt   DateTime        @default(now())
 
   @@index([churchId, data])
 }

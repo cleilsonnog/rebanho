@@ -1,4 +1,4 @@
-import type { Endereco, Member, MemberStatus, Parentesco, SituacaoAluno, Transaction, UserRole } from "./types"
+import type { Endereco, Member, MemberStatus, Parentesco, SituacaoAluno, TipoAtendimento, Transaction, UserRole } from "./types"
 
 const diaNoBrasil = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" })
 
@@ -161,6 +161,15 @@ export const STATUS_COLOR: Record<MemberStatus, string> = {
   afastado: "#e8a317",
   visitante: "#1aa39a",
   transferido: "#8a8796",
+}
+
+export const TIPO_ATENDIMENTO_LABEL: Record<TipoAtendimento, string> = { visita: "Visita", gabinete: "Gabinete" }
+
+/** "Hoje às 15:00", "Amanhã", "Segunda, 04/01/2027 às 19:00": quando é o agendamento. */
+export function quando(a: { data: string; hora: string }) {
+  const dias = Math.round((parseISO(a.data).getTime() - dataDeHoje().getTime()) / 86_400_000)
+  const dia = dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : `${DIAS_SEMANA[parseISO(a.data).getDay()]}, ${formatDate(a.data)}`
+  return a.hora ? `${dia} às ${a.hora}` : dia
 }
 
 export const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]

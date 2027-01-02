@@ -151,11 +151,11 @@ export const FEATURES: Feature[] = [
   {
     slug: "visitas-pastorais",
     icon: HeartHandshake,
-    title: "Visitas pastorais",
-    short: "Quem visitou, o que foi conversado e quando voltar.",
+    title: "Visitas e gabinete pastoral",
+    short: "Agenda do pastor, quem visitou e o que foi conversado.",
     description:
-      "Toda visita entra no histórico da pessoa com data, responsável, motivo e anotações. Quem for na próxima vez já chega sabendo o contexto.",
-    bullets: ["Histórico por membro", "Próxima visita agendada", "Alertas de afastados", "Relatório por responsável"],
+      "Marque visitas e atendimentos no gabinete com dia, hora e responsável. Depois de feito, o atendimento entra no histórico da pessoa com data, responsável, motivo e anotações. Quem for na próxima vez já chega sabendo o contexto.",
+    bullets: ["Histórico por membro", "Agenda de visitas e gabinete", "Alertas de afastados", "Relatório por responsável"],
     appHref: "/app/visitas",
   },
 ]

@@ -18,7 +18,15 @@ const recente = (iso: string) => {
   return new Date(date(iso).getTime() + Math.max(0, semanas) * SEMANA)
 }
 
-/** Apaga famílias, escolas, ministérios, estudos, células, membros, visitas, lançamentos, eventos, certificados e congregações da igreja. */
+const AGENDA_PASTORAL = [
+  { dias: 0, tipo: "gabinete", hora: "19:00", motivo: "Aconselhamento", observacao: "" },
+  { dias: 1, tipo: "gabinete", hora: "15:00", motivo: "Aconselhamento", observacao: "Vem com a esposa." },
+  { dias: 1, tipo: "gabinete", hora: "16:00", motivo: "Acompanhamento", observacao: "" },
+  { dias: 3, tipo: "visita", hora: "19:30", motivo: "Enfermidade", observacao: "Levar a Santa Ceia." },
+  { dias: 6, tipo: "visita", hora: "", motivo: "Visitante novo", observacao: "Confirmar a hora com a família." },
+] as const
+
+/** Apaga famílias, escolas, ministérios, estudos, células, membros, visitas, agenda pastoral, lançamentos, eventos, certificados e congregações da igreja. */
 export async function clearChurchData(tx: Prisma.TransactionClient, churchId: string) {
   const where = { churchId }
   // Quem tinha acesso só a uma filial fica desativado (as filiais vão ser apagadas): o admin reativa e
@@ -28,6 +36,7 @@ export async function clearChurchData(tx: Prisma.TransactionClient, churchId: st
   await tx.cell.deleteMany({ where })
   await tx.cellStudy.deleteMany({ where })
   await tx.visit.deleteMany({ where })
+  await tx.appointment.deleteMany({ where })
   await tx.certificate.deleteMany({ where })
   await tx.transaction.deleteMany({ where })
   await tx.member.deleteMany({ where })
@@ -67,6 +76,15 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
       data: recente(data),
       proximaVisita: proximaVisita ? recente(proximaVisita) : null,
     })),
+  })
+
+  // Agenda pastoral da semana, contada a partir de hoje.
+  const naSemana = seedMembers.filter((m) => m.status !== "transferido").slice(20, 20 + AGENDA_PASTORAL.length)
+  await tx.appointment.createMany({
+    data: naSemana.map((m, i) => {
+      const { dias, ...a } = AGENDA_PASTORAL[i]
+      return { ...a, churchId, memberId: memberId.get(m.id)!, responsavel: seedChurch.pastor, data: new Date(date(hojeISO()).getTime() + dias * 86_400_000) }
+    }),
   })
 
   await tx.transaction.createMany({

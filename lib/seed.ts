@@ -133,12 +133,16 @@ function genVisits(): Visit[] {
     const month = int(3, 10)
     const day = month === 10 ? int(1, 23) : int(1, 28)
     const temProxima = rand() < 0.55
+    const data = isoDate(2026, month, day)
+    const responsavel = pick(pastores)
+    const motivo = m.status === "visitante" ? "Visitante novo" : m.status === "afastado" ? "Membro afastado" : pick(MOTIVOS_VISITA)
     visits.push({
       id: `v${i + 1}`,
       membroId: m.id,
-      data: isoDate(2026, month, day),
-      responsavel: pick(pastores),
-      motivo: m.status === "visitante" ? "Visitante novo" : m.status === "afastado" ? "Membro afastado" : pick(MOTIVOS_VISITA),
+      tipo: motivo === "Aconselhamento" ? "gabinete" : "visita",
+      data,
+      responsavel,
+      motivo,
       notas: pick(notas),
       proximaVisita: temProxima ? isoDate(2026, Math.min(12, month + 1), int(1, 28)) : undefined,
     })

@@ -8,6 +8,7 @@ import { planoDaIgreja } from "./limite"
 import { canRead, canWrite, memberScope } from "./permissions"
 import type {
   AppData,
+  Appointment,
   AppUser,
   Cell,
   CellMeeting,
@@ -72,11 +73,23 @@ export const toFamily = (r: P.Family): Family => ({ id: r.id, nome: r.nome })
 export const toVisit = (r: P.Visit): Visit => ({
   id: r.id,
   membroId: r.memberId,
+  tipo: r.tipo,
   data: toISO(r.data),
   responsavel: r.responsavel,
   motivo: r.motivo,
   notas: r.notas,
   proximaVisita: toISOOpt(r.proximaVisita),
+})
+
+export const toAppointment = (r: P.Appointment): Appointment => ({
+  id: r.id,
+  membroId: r.memberId,
+  tipo: r.tipo,
+  data: toISO(r.data),
+  hora: r.hora,
+  responsavel: r.responsavel,
+  motivo: r.motivo,
+  observacao: r.observacao,
 })
 
 export const toTransaction = (r: P.Transaction): Transaction => ({
@@ -364,7 +377,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
   const turmas = { churchId, ...turmasVisiveis(user) }
   const professorSo = Object.keys(turmasVisiveis(user)).length > 0
 
-  const [filiais, members, families, correcoes, visits, transactions, events, ministries, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
+  const [filiais, members, families, correcoes, visits, appointments, transactions, events, ministries, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
     loadFiliais(church),
     db.member.findMany({ where: membrosWhere, include: memberInclude, orderBy: { nome: "asc" } }),
     // Só as famílias de quem a pessoa vê (o líder, as da célula; a filial, as da filial).
@@ -373,6 +386,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
       ? db.memberCorrection.findMany({ where: { churchId, status: "pendente", member: membrosScope(user) }, orderBy: { createdAt: "asc" } })
       : [],
     pode("visitas") ? db.visit.findMany({ where: dosMembros, orderBy: { data: "desc" } }) : [],
+    pode("visitas") ? db.appointment.findMany({ where: dosMembros, orderBy: [{ data: "asc" }, { hora: "asc" }] }) : [],
     pode("financeiro") ? db.transaction.findMany({ where: { churchId }, orderBy: { data: "desc" } }) : [],
     db.event.findMany({ where: { churchId }, orderBy: [{ data: "asc" }, { hora: "asc" }] }),
     db.ministry.findMany({ where: { churchId, ...ministriesScope(user) }, include: ministryInclude(user), orderBy: { nome: "asc" } }),
@@ -406,6 +420,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     families: families.map(toFamily),
     correcoes: correcoes.map(toCorrection),
     visits: visits.map(toVisit),
+    appointments: appointments.map(toAppointment),
     transactions: transactions.map(toTransaction),
     events: events.map(toEvent),
     ministries: ministries.map(toMinistry),

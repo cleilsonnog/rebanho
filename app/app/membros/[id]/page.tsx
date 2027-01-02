@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify } from "@/hooks/use-form-action"
-import { ESTADO_CIVIL_LABEL, FORMA_PAGAMENTO_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, formatBRL, formatDate, hojeISO, idade, linhaEndereco, whatsappLink } from "@/lib/format"
+import { ESTADO_CIVIL_LABEL, FORMA_PAGAMENTO_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, TIPO_ATENDIMENTO_LABEL, formatBRL, formatDate, hojeISO, idade, linhaEndereco, quando, whatsappLink } from "@/lib/format"
 import { canRead, canWrite, memberScope } from "@/lib/permissions"
 import { linkDaIgreja } from "@/lib/links"
 import { useApp, useMember } from "@/lib/store"
@@ -144,6 +144,7 @@ export default function MembroPage() {
   const { id } = useParams<{ id: string }>()
   const m = useMember(id)
   const visits = useApp((s) => s.visits)
+  const appointments = useApp((s) => s.appointments)
   const transactions = useApp((s) => s.transactions)
   const certificates = useApp((s) => s.certificates)
   const celula = useApp((s) => s.cells.find((c) => c.membroIds.includes(id)))
@@ -281,22 +282,34 @@ export default function MembroPage() {
         <TabsContent value="visitas">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Histórico de visitas</CardTitle>
-              <Button size="sm" asChild><Link href={`/app/visitas?nova=1&membro=${m.id}`}><HeartHandshake /> Registrar visita</Link></Button>
+              <CardTitle>Visitas e gabinete</CardTitle>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button size="sm" variant="outline" asChild><Link href={`/app/visitas?nova=1&membro=${m.id}`}><HeartHandshake /> Registrar</Link></Button>
+                <Button size="sm" asChild><Link href={`/app/visitas?agendar=1&membro=${m.id}`}><CalendarClock /> Agendar</Link></Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {appointments.filter((a) => a.membroId === m.id).map((a) => (
+                <Link key={a.id} href="/app/visitas" className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm hover:bg-muted">
+                  <CalendarClock className="size-4 text-primary" />
+                  <span className="font-medium">{quando(a)}</span>
+                  <Badge variant="outline">{TIPO_ATENDIMENTO_LABEL[a.tipo]}</Badge>
+                  <span className="text-xs text-muted-foreground">{a.motivo} · com {a.responsavel}</span>
+                </Link>
+              ))}
               {minhasVisitas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma visita registrada.</p>}
               {minhasVisitas.map((v) => (
                 <div key={v.id} className="border-l-2 border-primary/40 pl-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{formatDate(v.data)}</p>
+                    {v.tipo === "gabinete" && <Badge variant="outline">Gabinete</Badge>}
                     <Badge variant="secondary">{v.motivo}</Badge>
                     <span className="text-xs text-muted-foreground">por {v.responsavel}</span>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">{v.notas}</p>
                   {v.proximaVisita && (
                     <p className="mt-1 flex items-center gap-1 text-xs text-primary">
-                      <CalendarClock className="size-3.5" /> Próxima visita: {formatDate(v.proximaVisita)}
+                      <CalendarClock className="size-3.5" /> Combinado voltar em {formatDate(v.proximaVisita)}
                     </p>
                   )}
                 </div>

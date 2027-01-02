@@ -27,7 +27,7 @@ export async function exportarDados() {
       }),
       db.churchLogo.findUnique({ where: { churchId } }),
     ])
-    const { church, members, families, visits, transactions, events, ministries, certificates, cells, schools, schoolClasses, schoolLessons, users, whatsapp, plano } = painel
+    const { church, members, families, visits, appointments, transactions, events, ministries, certificates, cells, schools, schoolClasses, schoolLessons, users, whatsapp, plano } = painel
     registrar("Baixou uma cópia dos dados da igreja")
     return {
       geradoEm: new Date().toISOString(),
@@ -40,6 +40,7 @@ export async function exportarDados() {
       families,
       correcoes: correcoes.map((c) => ({ ...c, createdAt: c.createdAt.toISOString(), resolvidoEm: c.resolvidoEm?.toISOString() ?? null })),
       visits,
+      appointments,
       transactions,
       events,
       ministries,

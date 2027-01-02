@@ -61,7 +61,7 @@ const NAV = [
     items: [
       { title: "Membros", href: "/app/membros", icon: Users },
       { title: "Importar", href: "/app/importar", icon: Upload },
-      { title: "Visitas pastorais", href: "/app/visitas", icon: HeartHandshake },
+      { title: "Visitas e gabinete", href: "/app/visitas", icon: HeartHandshake },
       { title: "Aniversários", href: "/app/aniversarios", icon: Cake, badge: "birthdays" },
       { title: "Mapa de membros", href: "/app/mapa", icon: MapPinned },
     ],
