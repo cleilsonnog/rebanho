@@ -19,7 +19,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <div className="w-full max-w-sm">{children}</div>
         </div>
         <p className="text-center text-xs text-muted-foreground">
-          Ao continuar você concorda com os <Link href="/termos" className="underline">Termos</Link> e a{" "}
+          Conheça os <Link href="/termos" className="underline">Termos</Link> e a{" "}
           <Link href="/privacidade" className="underline">Política de Privacidade</Link>.
         </p>
       </div>

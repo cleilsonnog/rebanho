@@ -16,6 +16,12 @@ vi.mock("@/lib/church", async (importOriginal) => ({
   getSession: vi.fn(),
 }))
 
+// O aceite dos Termos tem teste próprio (termos.test.ts); nos outros, a conta já aceitou.
+vi.mock("@/lib/termos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/termos")>()),
+  aceitouTermos: vi.fn(async () => true),
+}))
+
 // O limite de pedidos tem teste próprio; nos outros, dezenas de ações seguidas não podem esbarrar nele.
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),

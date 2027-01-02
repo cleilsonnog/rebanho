@@ -3,12 +3,13 @@ import "server-only"
 import type { z } from "zod"
 
 import type { ActionResult } from "./action"
-import { ActionError } from "./church"
+import { ActionError, SemAceite } from "./church"
 import { db } from "./db"
 import { cellInclude, loadFiliais, memberInclude, toCertificate, toChurch, toEvent, toDate, toISO, toMember } from "./data"
 import { age, hojeISO } from "./format"
 import { contaLogada } from "./login"
 import { limitar } from "./rate-limit"
+import { aceitouTermos } from "./termos"
 import { fieldErrors } from "./validations"
 import type { Church, ChurchEvent, IssuedCertificate, Member, Parentesco, SituacaoAluno } from "./types"
 
@@ -66,7 +67,7 @@ export async function resolverAcesso(emails: string[], igrejaId?: string): Promi
 
 /**
  * Server Action do portal (o membro não é usuário da igreja, então não passa pelo `secureAction`). Confere, nesta
- * ordem: login, rate limit, acesso pelo e-mail, entrada válida e que `membroId` é uma das pessoas que a conta vê.
+ * ordem: login, rate limit, aceite dos Termos, acesso pelo e-mail, entrada válida e que `membroId` é uma das pessoas que a conta vê.
  */
 export async function portalAction<S extends z.ZodType<{ membroId: string }>, T>(
   schema: S,
@@ -77,6 +78,7 @@ export async function portalAction<S extends z.ZodType<{ membroId: string }>, T>
     const login = await contaLogada()
     if (!login) return { ok: false, error: "Sua sessão expirou. Entre novamente." }
     await limitar("portal", login.userId)
+    if (!(await aceitouTermos(login.userId))) throw new SemAceite()
     const parsed = schema.safeParse(input)
     if (!parsed.success) {
       const errors = fieldErrors(parsed.error)

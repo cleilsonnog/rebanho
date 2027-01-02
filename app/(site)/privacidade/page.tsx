@@ -1,7 +1,8 @@
 import Link from "next/link"
 
 import { contatoWhatsApp } from "@/lib/contato"
-import { whatsappLink } from "@/lib/format"
+import { formatDateLong, whatsappLink } from "@/lib/format"
+import { VERSAO_TERMOS } from "@/lib/termos-versao"
 
 export const metadata = { title: "Política de Privacidade" }
 
@@ -19,7 +20,7 @@ export default function PrivacidadePage() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-muted-foreground">
       <h1 className="text-4xl font-semibold text-foreground">Política de Privacidade</h1>
-      <p className="text-sm">Última atualização: 1º de janeiro de 2027</p>
+      <p className="text-sm">Última atualização: {formatDateLong(VERSAO_TERMOS)}</p>
       <p>
         Dados de membros de igrejas revelam convicção religiosa, que a Lei Geral de Proteção de Dados (Lei 13.709/2018)
         classifica como dado pessoal sensível. Por isso, o Cada Ovelha trata essas informações apenas para a gestão da igreja
@@ -45,6 +46,9 @@ export default function PrivacidadePage() {
             <strong>Dados da igreja</strong>: nome, CNPJ, pastor, contato, endereço, logo e plano.
           </li>
           <li><strong>Dados dos usuários do sistema</strong>: nome, e-mail e função na igreja.</li>
+          <li>
+            <strong>Aceite dos Termos e desta política</strong>: conta, e-mail, data, hora e versão do texto.
+          </li>
           <li>
             <strong>Dados técnicos</strong> necessários para o login e a segurança: endereço IP, data e hora do acesso, página
             aberta e tipo de navegador.
@@ -161,6 +165,7 @@ export default function PrivacidadePage() {
             <strong>Histórico de alterações</strong>: 12 meses, mesmo que os outros dados sejam apagados. Se a igreja inteira for
             removida do Cada Ovelha, o histórico dela vai junto.
           </li>
+          <li><strong>Aceite dos Termos e desta política</strong>: fica guardado como comprovante, mesmo depois que a pessoa deixa de usar o sistema.</li>
           <li><strong>Registros de acesso do servidor</strong> (com o endereço IP): cerca de duas semanas.</li>
           <li>
             <strong>Registro das nossas ações</strong> sobre uma igreja (bloqueio, plano, exclusão): guarda o nome dela, e continua

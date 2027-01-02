@@ -615,6 +615,17 @@ model GeoBairro {
   createdAt DateTime @default(now())
 }
 
+/// Aceite dos Termos e da Política de Privacidade (lib/termos.ts). Fora da igreja de propósito: é prova do aceite da conta.
+model TermsAcceptance {
+  clerkUserId String
+  /// Data da versão aceita (lib/termos-versao.ts).
+  versao      String   @db.VarChar(10)
+  email       String
+  aceitoEm    DateTime @default(now())
+
+  @@id([clerkUserId, versao])
+}
+
 /// Contador do rate limit: quantas vezes `key` agiu na janela que começa em `windowStart`.
 model RateLimit {
   key         String

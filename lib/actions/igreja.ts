@@ -4,13 +4,14 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
 
-import { ActionError, COOKIE_IGREJA, criarIgrejaPara } from "../church"
+import { ActionError, COOKIE_IGREJA, SemAceite, criarIgrejaPara } from "../church"
 import { db } from "../db"
 import { contaLogada } from "../login"
 import { gravarLogo, logoSchema } from "../logo"
 import { lembrarMarca } from "../marca"
 import { limitar } from "../rate-limit"
 import { avisarDono } from "../telegram"
+import { aceitouTermos } from "../termos"
 import { idSchema, newChurchSchema } from "../validations"
 
 // Tela /igreja: abrir uma das igrejas da conta ou cadastrar uma nova. Rodam antes de haver igreja na sessão,
@@ -55,6 +56,7 @@ export async function criarIgreja(_: { error?: string; campo?: "telefone" } | un
   let churchId
   try {
     await limitar("igreja", conta.userId)
+    if (!(await aceitouTermos(conta.userId))) throw new SemAceite()
     churchId = (await criarIgrejaPara({ clerkUserId: conta.userId, nome: conta.nome, email: conta.emails[0] }, dados.data.nome, dados.data.telefone)).id
   } catch (e) {
     if (e instanceof ActionError) return { error: e.message }

@@ -1,7 +1,8 @@
 import Link from "next/link"
 
 import { contatoWhatsApp } from "@/lib/contato"
-import { whatsappLink } from "@/lib/format"
+import { formatDateLong, whatsappLink } from "@/lib/format"
+import { VERSAO_TERMOS } from "@/lib/termos-versao"
 
 import { DIAS_TOLERANCIA } from "@/lib/planos"
 
@@ -21,10 +22,10 @@ export default function TermosPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-muted-foreground">
       <h1 className="text-4xl font-semibold text-foreground">Termos de Serviço e Responsabilidade</h1>
-      <p className="text-sm">Última atualização: 1º de janeiro de 2027</p>
+      <p className="text-sm">Última atualização: {formatDateLong(VERSAO_TERMOS)}</p>
       <p>
         Estes termos valem para a igreja que contrata o Cada Ovelha e para todas as pessoas que ela convida a usar o
-        sistema. Ao criar uma conta ou aceitar um convite, você concorda com eles e com a{" "}
+        sistema. No primeiro acesso, cada pessoa marca que leu e aceita estes termos e que leu a{" "}
         <Link href="/privacidade" className="text-primary underline">Política de Privacidade</Link>.
       </p>
 
@@ -112,7 +113,7 @@ export default function TermosPage() {
       <Secao titulo="7. Disponibilidade e alterações">
         <p>
           Fazemos o possível para manter o serviço disponível, mas podem ocorrer interrupções para manutenção ou por falhas
-          de terceiros. Se estes termos mudarem, avisaremos o administrador da igreja antes que as mudanças entrem em
+          de terceiros. Se estes termos mudarem, cada pessoa precisa aceitar a versão nova para continuar usando, e avisaremos o administrador da igreja antes que as mudanças entrem em
           vigor.
         </p>
         {contato && (

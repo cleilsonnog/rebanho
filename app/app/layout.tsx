@@ -5,7 +5,7 @@ import { ShieldOff } from "lucide-react"
 
 import { Logo } from "@/components/brand"
 import { AppShell } from "@/components/app/app-shell"
-import { ActionError, SemIgreja, getSession } from "@/lib/church"
+import { ActionError, SemAceite, SemIgreja, getSession } from "@/lib/church"
 import { loadAppData } from "@/lib/data"
 import { metadadosDoApp } from "@/lib/marca"
 
@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   try {
     session = await getSession()
   } catch (e) {
+    if (e instanceof SemAceite) redirect("/aceite")
     // Nenhuma igreja ainda, ou mais de uma sem escolha: vai para a tela de escolher ou cadastrar.
     if (e instanceof SemIgreja) redirect("/igreja")
     if (!(e instanceof ActionError)) throw e

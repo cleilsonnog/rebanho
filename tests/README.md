@@ -9,6 +9,7 @@ chamam, com o login simulado para cada função:
 - `filiais.test.ts`: secretaria ou pastor de filial só veem e alteram a filial deles.
 - `rotas.test.ts`: a rota do backup exige a senha; o limite de pedidos funciona.
 - `agenda-pastoral.test.ts`: agenda de visitas e gabinete (quem vê, conflito de horário, registrar uma vez só).
+- `termos.test.ts`: sem aceitar os Termos, o servidor não abre painel, portal nem cadastro de igreja.
 - `cabecalhos.test.ts`: os cabeçalhos de segurança (CSP, moldura, câmera) continuam em todas as páginas.
 
 Rode antes de cada commit que mexa em `lib/`, nas ações ou nas permissões. Leva uns 30 segundos.

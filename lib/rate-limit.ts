@@ -23,6 +23,8 @@ export const LIMITES = {
   geocodificacao: { max: 20, segundos: 60 },
   /** Cadastro de igreja nova, por conta. */
   igreja: { max: 3, segundos: 3600 },
+  /** Aceite dos Termos, por conta. */
+  aceite: { max: 10, segundos: 3600 },
   /** Pedidos do membro no portal (correção de dados), por conta. */
   portal: { max: 10, segundos: 3600 },
   /** Página pública da carteirinha, por IP. */

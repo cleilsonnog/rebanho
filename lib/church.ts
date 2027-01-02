@@ -7,6 +7,7 @@ import { auth } from "@clerk/nextjs/server"
 import { db } from "./db"
 import { Prisma } from "./generated/prisma/client"
 import { contaLogada } from "./login"
+import { aceitouTermos } from "./termos"
 
 // A igreja e a equipe ficam só no banco (desde 01/11/2026): o Clerk faz apenas o login. Antes, cada igreja era
 // uma organização do Clerk, que limita as pessoas por organização (20) e o número de organizações (100).
@@ -19,6 +20,13 @@ export class ActionError extends Error {}
 export class SemIgreja extends ActionError {
   constructor() {
     super("Escolha a igreja para continuar.")
+  }
+}
+
+/** Ainda não aceitou a versão atual dos Termos e da Política de Privacidade: a tela leva para /aceite. */
+export class SemAceite extends ActionError {
+  constructor() {
+    super("Falta aceitar os Termos e a Política de Privacidade. Recarregue a página.")
   }
 }
 
@@ -68,6 +76,7 @@ export async function sessaoDaEquipe(clerkUserId: string, igrejaId: string | und
 export const getSession = cache(async () => {
   const { userId } = await auth({ treatPendingAsSignedOut: false })
   if (!userId) throw new ActionError("Sua sessão expirou. Entre novamente.")
+  if (!(await aceitouTermos(userId))) throw new SemAceite()
   const igrejaId = (await cookies()).get(COOKIE_IGREJA)?.value
   return sessaoDaEquipe(userId, igrejaId, async () => (await contaLogada())?.emails ?? [])
 })

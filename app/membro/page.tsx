@@ -17,6 +17,7 @@ import { db } from "@/lib/db"
 import { carregarPortal, resolverAcesso } from "@/lib/portal"
 import { contaLogada } from "@/lib/login"
 import { metadadosDoApp } from "@/lib/marca"
+import { aceitouTermos } from "@/lib/termos"
 import { cn } from "@/lib/utils"
 
 type Busca = Promise<{ igreja?: string; ver?: string }>
@@ -72,6 +73,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
         <p>Peça à secretaria para corrigir: o mesmo e-mail só pode ser usado por pessoas da mesma família.</p>
       </Aviso>
     )
+  if (!(await aceitouTermos(userId))) redirect("/aceite?para=membro")
   if (acesso.tipo === "escolher")
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-6">

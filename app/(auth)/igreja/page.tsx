@@ -9,6 +9,7 @@ import { igrejasParaEscolher } from "@/lib/church"
 import { ROLE_LABEL } from "@/lib/format"
 import { contaLogada } from "@/lib/login"
 import { resolverAcesso } from "@/lib/portal"
+import { aceitouTermos } from "@/lib/termos"
 
 export const metadata: Metadata = { title: "Sua igreja" }
 
@@ -24,6 +25,8 @@ export default async function IgrejaPage() {
   const [vinculos, acesso] = await Promise.all([igrejasParaEscolher(userId, emails), resolverAcesso(emails)])
   const temPortal = acesso.tipo !== "sem-acesso"
   if (vinculos.length === 0 && temPortal) redirect("/membro")
+  // Depois do aceite, o painel traz de volta para cá quem ainda precisa escolher ou cadastrar.
+  if (!(await aceitouTermos(userId))) redirect("/aceite")
 
   return (
     <>
