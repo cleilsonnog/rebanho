@@ -60,6 +60,7 @@ model Church {
   congregations Congregation[]
   members       Member[]
   visits        Visit[]
+  assignments   Assignment[]
   appointments  Appointment[]
   transactions  Transaction[]
   events        Event[]
@@ -215,6 +216,7 @@ model Member {
   updatedAt DateTime @updatedAt
 
   visits            Visit[]
+  assignments       Assignment[]
   appointments      Appointment[]
   transactions      Transaction[]
   certificates      Certificate[]
@@ -351,6 +353,8 @@ model Event {
   /// Igual em todas as datas de um evento que se repete; vazio = evento avulso.
   serieId   String?
 
+  assignments Assignment[]
+
   @@index([churchId, data])
   @@index([serieId])
 }
@@ -362,14 +366,15 @@ model Ministry {
   church         Church        @relation(fields: [churchId], references: [id], onDelete: Cascade)
   nome           String
   descricao      String        @default("")
-  /// Ex.: Louvor = voz, violão, bateria. Serão usadas nas escalas.
+  /// Ex.: Louvor = voz, violão, bateria. Usadas nas escalas.
   funcoes        String[]
   /// Só de uma filial; vazio = igreja toda.
   congregationId String?
   congregation   Congregation? @relation(fields: [congregationId], references: [id], onDelete: SetNull)
   createdAt      DateTime      @default(now())
 
-  members MinistryMember[]
+  members     MinistryMember[]
+  assignments Assignment[]
 
   @@unique([churchId, nome])
 }
@@ -383,6 +388,38 @@ model MinistryMember {
   lider      Boolean  @default(false)
 
   @@id([ministryId, memberId])
+  @@index([memberId])
+}
+
+enum AssignmentStatus {
+  pendente
+  confirmado
+  recusado
+}
+
+/// Escala: uma pessoa servindo num evento, por um ministério, numa função. A resposta vem do portal ou de quem escala.
+model Assignment {
+  id         String           @id @default(cuid())
+  churchId   String
+  church     Church           @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  eventId    String
+  event      Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ministryId String
+  ministry   Ministry         @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  memberId   String
+  member     Member           @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  /// Uma das funções do ministério; vazia = sem função definida.
+  funcao     String           @default("")
+  observacao String           @default("")
+  status     AssignmentStatus @default(pendente)
+  /// Por que não pode, se a pessoa quis dizer no portal.
+  motivo     String           @default("")
+  avisadoEm  DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@unique([eventId, ministryId, memberId, funcao])
+  @@index([churchId])
+  @@index([ministryId])
   @@index([memberId])
 }
 

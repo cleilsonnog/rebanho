@@ -4,12 +4,13 @@ import Link from "next/link"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
-import { CalendarDays, CircleAlert, Gift, GraduationCap, HeartHandshake, IdCard, UserRound } from "lucide-react"
+import { CalendarCheck, CalendarDays, CircleAlert, Gift, GraduationCap, HeartHandshake, IdCard, UserRound } from "lucide-react"
 
 import { Logo, LogoMark } from "@/components/brand"
 import { LogoImg } from "@/components/app/church-logo"
 import { Info } from "@/components/app/info"
 import { Carteirinha, Certificados, InstalarApp, PedirCorrecao, SairButton } from "@/components/portal/portal-client"
+import { MinhasEscalas } from "@/components/portal/minhas-escalas"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ESTADO_CIVIL_LABEL, PARENTESCO_LABEL, SITUACAO_ALUNO_LABEL, STATUS_LABEL, cellSchedule, dataDeHoje, formatDate, linhaEndereco } from "@/lib/format"
@@ -91,7 +92,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
     )
 
   const pessoa = acesso.visiveis.find((v) => v.id === ver) ?? acesso.visiveis[0]
-  const { church, membro: m, celula, escolas, certificados, eventos, correcaoPendente, aniversariantes, colegas } = await carregarPortal(acesso.churchId, pessoa.id)
+  const { church, membro: m, celula, escolas, certificados, eventos, escalas, correcaoPendente, aniversariantes, colegas } = await carregarPortal(acesso.churchId, pessoa.id)
   const daEquipe = (await db.churchUser.count({ where: { clerkUserId: userId, ativo: true } })) > 0
   const h = await headers()
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`
@@ -136,6 +137,14 @@ export default async function PortalPage({ searchParams }: { searchParams: Busca
           <h1 className="font-heading text-2xl font-semibold">Olá, {m.nome.split(" ")[0]}!</h1>
           <p className="text-sm text-muted-foreground">{[m.cargo, m.congregacao, STATUS_LABEL[m.status]].filter(Boolean).join(" · ")}</p>
         </div>
+
+        {/* Primeiro, porque é o que espera uma resposta. Quem não está escalado não vê o cartão. */}
+        {escalas.length > 0 && (
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><CalendarCheck className="size-5 text-primary" /> Minhas escalas</CardTitle></CardHeader>
+            <CardContent><MinhasEscalas key={m.id} escalas={escalas} membroId={m.id} igrejaId={igreja} /></CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><IdCard className="size-5 text-primary" /> Carteirinha</CardTitle></CardHeader>

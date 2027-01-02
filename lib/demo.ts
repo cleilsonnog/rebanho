@@ -111,6 +111,7 @@ export async function insertDemoData(tx: Prisma.TransactionClient, churchId: str
   })
 
   await insertDemoMinistries(tx, churchId, (id) => memberId.get(id)!)
+  await insertDemoEscalas(tx, churchId)
   await insertDemoCells(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoSchools(tx, churchId, (id) => memberId.get(id)!)
   await insertDemoFamilies(tx, churchId, (id) => memberId.get(id)!)
@@ -136,6 +137,32 @@ async function insertDemoMinistries(tx: Prisma.TransactionClient, churchId: stri
       const lideres = new Set(pessoas.filter((m) => m.status === "ativo" && m.nascimento <= "2000-01-01").slice(0, 2).map((m) => m.id))
       return pessoas.map((m) => ({ ministryId, memberId: novoId(m.id), lider: lideres.has(m.id) }))
     }),
+  })
+}
+
+/** Louvor e Recepção escalados nos cultos de domingo, dos últimos quatro aos próximos três; os próximos com respostas variadas. */
+async function insertDemoEscalas(tx: Prisma.TransactionClient, churchId: string) {
+  const hoje = date(hojeISO())
+  const cultos = await tx.event.findMany({
+    where: { churchId, titulo: "Culto de Celebração", data: { gte: new Date(hoje.getTime() - 4 * SEMANA), lt: new Date(hoje.getTime() + 3 * SEMANA) } },
+    orderBy: { data: "asc" },
+  })
+  const ministerios = await tx.ministry.findMany({
+    where: { churchId, nome: { in: ["Louvor", "Recepção"] } },
+    include: { members: { where: { member: { status: "ativo" } }, orderBy: { memberId: "asc" } } },
+  })
+  await tx.assignment.createMany({
+    data: cultos.flatMap((e, semana) =>
+      ministerios.flatMap((m) =>
+        m.members.slice(0, 7).flatMap(({ memberId }, i, todos) => {
+          // Rodízio: a cada semana entram os quatro seguintes.
+          const vaga = (i - semana + todos.length * 10) % todos.length
+          if (vaga >= 4) return []
+          const status = e.data < hoje || vaga < 2 ? ("confirmado" as const) : vaga === 2 ? ("recusado" as const) : ("pendente" as const)
+          return [{ churchId, eventId: e.id, ministryId: m.id, memberId, funcao: m.funcoes[vaga] ?? "", status, motivo: status === "recusado" ? "Vou estar viajando." : "" }]
+        })
+      )
+    ),
   })
 }
 

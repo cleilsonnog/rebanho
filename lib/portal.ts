@@ -8,10 +8,10 @@ import { db } from "./db"
 import { cellInclude, loadFiliais, memberInclude, toCertificate, toChurch, toEvent, toDate, toISO, toMember } from "./data"
 import { age, hojeISO } from "./format"
 import { contaLogada } from "./login"
-import { limitar } from "./rate-limit"
+import { limitar, type Limite } from "./rate-limit"
 import { aceitouTermos } from "./termos"
 import { fieldErrors } from "./validations"
-import type { Church, ChurchEvent, IssuedCertificate, Member, Parentesco, SituacaoAluno } from "./types"
+import type { AssignmentStatus, Church, ChurchEvent, IssuedCertificate, Member, Parentesco, SituacaoAluno } from "./types"
 
 // Portal do membro (/membro). O membro é um usuário comum do Clerk, fora da organização da igreja (o Clerk
 // limita as pessoas por organização). Quem ele é sai do e-mail verificado no Clerk, comparado a cada página com
@@ -72,12 +72,13 @@ export async function resolverAcesso(emails: string[], igrejaId?: string): Promi
 export async function portalAction<S extends z.ZodType<{ membroId: string }>, T>(
   schema: S,
   input: unknown,
-  fn: (data: z.output<S>, ctx: { churchId: string; pessoa: Pessoa }) => Promise<T>
+  fn: (data: z.output<S>, ctx: { churchId: string; pessoa: Pessoa }) => Promise<T>,
+  limite: Extract<Limite, "portal" | "escala"> = "portal"
 ): Promise<ActionResult<T>> {
   try {
     const login = await contaLogada()
     if (!login) return { ok: false, error: "Sua sessão expirou. Entre novamente." }
-    await limitar("portal", login.userId)
+    await limitar(limite, login.userId)
     if (!(await aceitouTermos(login.userId))) throw new SemAceite()
     const parsed = schema.safeParse(input)
     if (!parsed.success) {
@@ -96,6 +97,16 @@ export async function portalAction<S extends z.ZodType<{ membroId: string }>, T>
   }
 }
 
+export interface EscalaDoMembro {
+  id: string
+  ministerio: string
+  funcao: string
+  observacao: string
+  status: AssignmentStatus
+  evento: { titulo: string; data: string; hora: string; local: string }
+  equipe: { nome: string; funcao: string }[]
+}
+
 export interface PortalData {
   church: Church
   membro: Member
@@ -103,6 +114,8 @@ export interface PortalData {
   escolas: { turmaId: string; escola: string; turma: string; horario: string; situacao: SituacaoAluno; concluidoEm?: string; aulas: number; presencas: number }[]
   certificados: IssuedCertificate[]
   eventos: ChurchEvent[]
+  /** Próximas escalas da pessoa, com quem serve com ela no mesmo evento (só nome e função). */
+  escalas: EscalaDoMembro[]
   /** Correção que o membro pediu e a secretaria ainda não resolveu. */
   correcaoPendente?: { criadoEm: string }
   /** Só se a igreja ligou: nome e dia de quem faz aniversário neste mês (ativos). */
@@ -119,7 +132,7 @@ const nomeCurto = (nome: string) => {
 
 /**
  * Dados de UMA pessoa para o portal. Quem chama já conferiu que ela está em `visiveis`. Dos outros membros só
- * saem nomes de líderes de célula; nada de financeiro, visitas, endereço ou contato de outras pessoas.
+ * saem nomes de líderes de célula e de quem serve no mesmo evento; nada de financeiro, visitas, endereço ou contato de outras pessoas.
  */
 export async function carregarPortal(churchId: string, membroId: string): Promise<PortalData> {
   const umAnoAtras = new Date(Date.now() - 365 * 86_400_000)
@@ -138,7 +151,7 @@ export async function carregarPortal(churchId: string, membroId: string): Promis
     }),
   ])
   const mes = hoje.getUTCMonth()
-  const [filiais, reunioes, eventos, ativos, colegas] = await Promise.all([
+  const [filiais, reunioes, eventos, ativos, colegas, escalas] = await Promise.all([
     loadFiliais(church),
     m.cellId
       ? db.cellMeeting.findMany({ where: { cellId: m.cellId, data: { gte: umAnoAtras } }, include: { presencas: { where: { memberId: membroId } } } })
@@ -148,6 +161,22 @@ export async function carregarPortal(churchId: string, membroId: string): Promis
     church.portalColegasCelula && m.cellId
       ? db.member.findMany({ where: { cellId: m.cellId, id: { not: m.id }, status: { not: "transferido" } }, select: { nome: true }, orderBy: { nome: "asc" } })
       : [],
+    db.assignment.findMany({
+      where: { churchId, memberId: membroId, event: { data: { gte: hoje } } },
+      include: {
+        ministry: { select: { nome: true } },
+        event: {
+          include: {
+            assignments: {
+              where: { memberId: { not: membroId }, status: { not: "recusado" } },
+              select: { funcao: true, member: { select: { nome: true } }, ministry: { select: { nome: true } } },
+              orderBy: [{ ministry: { nome: "asc" } }, { createdAt: "asc" }],
+            },
+          },
+        },
+      },
+      orderBy: [{ event: { data: "asc" } }, { event: { hora: "asc" } }],
+    }),
   ])
 
   const c = m.cell
@@ -177,6 +206,15 @@ export async function carregarPortal(churchId: string, membroId: string): Promis
     })),
     certificados: m.certificates.map(toCertificate),
     eventos: eventos.map(toEvent),
+    escalas: escalas.map((a) => ({
+      id: a.id,
+      ministerio: a.ministry.nome,
+      funcao: a.funcao,
+      observacao: a.observacao,
+      status: a.status,
+      evento: { titulo: a.event.titulo, data: toISO(a.event.data), hora: a.event.hora, local: a.event.local },
+      equipe: a.event.assignments.map((x) => ({ nome: nomeCurto(x.member.nome), funcao: x.funcao || x.ministry.nome })),
+    })),
     correcaoPendente: m.correcoes[0] ? { criadoEm: m.correcoes[0].createdAt.toISOString() } : undefined,
     aniversariantes: church.portalAniversariantes
       ? ativos

@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   Award,
   Cake,
+  CalendarCheck,
   CalendarDays,
   ChevronsUpDown,
   GraduationCap,
@@ -78,6 +79,7 @@ const NAV = [
     items: [
       { title: "Células", href: "/app/celulas", icon: House },
       { title: "Ministérios", href: "/app/ministerios", icon: HandHeart },
+      { title: "Escalas", href: "/app/escalas", icon: CalendarCheck },
       { title: "Escolas", href: "/app/escolas", icon: GraduationCap },
       { title: "Financeiro", href: "/app/financeiro", icon: HandCoins },
       { title: "Agenda", href: "/app/agenda", icon: CalendarDays },
@@ -97,6 +99,7 @@ const VISIVEL: Record<string, (papel: UserRole, professor: boolean, liderMiniste
   "/app/celulas": (p) => canRead(p, "celulas"),
   // Os demais, só se liderarem algum ministério.
   "/app/ministerios": (p, _, lidera) => ["admin", "secretaria", "pastor"].includes(p) || lidera,
+  "/app/escalas": (p, _, lidera) => ["admin", "secretaria", "pastor"].includes(p) || lidera,
   // Tesouraria e líder só veem Escolas se forem professores de alguma turma.
   "/app/escolas": (p, professor) => ["admin", "secretaria", "pastor"].includes(p) || professor,
   "/app/financeiro": (p) => canRead(p, "financeiro"),

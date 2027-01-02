@@ -114,7 +114,7 @@ export default function MinisteriosPage() {
             // Quem é de uma filial só altera os ministérios dela; os da igreja toda são da sede.
             pode={pode && (!me.congregacao || m.congregacao === me.congregacao)}
             onEdit={() => setForm({ open: true, ministry: m })}
-            onRemove={() => confirm(`Excluir o ministério ${m.nome}? As pessoas continuam cadastradas.`) && notify(removeMinistry(m.id), "Ministério excluído")}
+            onRemove={() => confirm(`Excluir o ministério ${m.nome}? As escalas dele também são apagadas. As pessoas continuam cadastradas.`) && notify(removeMinistry(m.id), "Ministério excluído")}
           />
         ))}
       </div>

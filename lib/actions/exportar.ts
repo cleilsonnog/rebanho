@@ -3,7 +3,7 @@
 import { z } from "zod"
 
 import { secureAction } from "../action"
-import { cellMeetingInclude, loadAppData, toCellMeeting, toCellStudy } from "../data"
+import { assignmentInclude, cellMeetingInclude, loadAppData, toAssignment, toCellMeeting, toCellStudy } from "../data"
 import { db } from "../db"
 import { limitar } from "../rate-limit"
 
@@ -15,8 +15,9 @@ export async function exportarDados() {
   return secureAction(null, z.undefined(), undefined, async (_, session, registrar) => {
     const churchId = session.church.id
     await limitar("exportar", churchId)
-    const [painel, reunioes, estudos, correcoes, historico, logo] = await Promise.all([
+    const [painel, escalas, reunioes, estudos, correcoes, historico, logo] = await Promise.all([
       loadAppData(session),
+      db.assignment.findMany({ where: { churchId }, include: assignmentInclude, orderBy: { createdAt: "asc" } }),
       db.cellMeeting.findMany({ where: { churchId }, include: cellMeetingInclude, orderBy: { data: "desc" } }),
       db.cellStudy.findMany({ where: { churchId }, orderBy: { semana: "desc" } }),
       db.memberCorrection.findMany({ where: { churchId }, omit: { churchId: true }, orderBy: { createdAt: "desc" } }),
@@ -44,6 +45,7 @@ export async function exportarDados() {
       transactions,
       events,
       ministries,
+      assignments: escalas.map(toAssignment),
       certificates,
       cells,
       cellMeetings: reunioes.map(toCellMeeting),

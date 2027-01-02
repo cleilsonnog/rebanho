@@ -9,6 +9,9 @@ import { toDate, toEvent, toISO } from "../data"
 import { formatDate } from "../format"
 import { datasDoEvento, escopoSchema, eventSchema, idSchema, newEventSchema, type Escopo } from "../validations"
 
+/** O dia ou a hora mudou: quem estava escalado precisa ser avisado e responder de novo. */
+const SEM_RESPOSTA = { status: "pendente", motivo: "", avisadoEm: null } as const
+
 /** Cria o evento ou, com `repetirAte`, um por semana até essa data. Devolve todos os criados. */
 export async function createEvent(input: z.input<typeof newEventSchema>) {
   return secureAction("agenda", newEventSchema, input, async ({ data, repetirAte, ...e }, { church }, registrar) => {
@@ -32,7 +35,11 @@ export async function updateEvent(id: string, input: z.input<typeof eventSchema>
     const { data, descricao, ...resto } = evento
     const campos = { ...resto, descricao: descricao ?? null }
     if (escopo === "este" || !atual.serieId) {
-      const row = await db.event.update({ where: { id, churchId }, data: { ...campos, data: toDate(data) } })
+      const remarcou = toISO(atual.data) !== data || atual.hora !== campos.hora
+      const [row] = await db.$transaction([
+        db.event.update({ where: { id, churchId }, data: { ...campos, data: toDate(data) } }),
+        ...(remarcou ? [db.assignment.updateMany({ where: { churchId, eventId: id }, data: SEM_RESPOSTA })] : []),
+      ])
       registrar(`Editou o evento "${row.titulo}" de ${formatDate(toISO(row.data))}`)
       return [toEvent(row)]
     }
@@ -44,10 +51,20 @@ export async function updateEvent(id: string, input: z.input<typeof eventSchema>
       const alvo = { churchId, id: { in: (await tx.event.findMany({ where: { churchId, serieId, data: { gte: atual.data } }, select: { id: true } })).map((e) => e.id) } }
       if (Object.keys(mudou).length) await tx.event.updateMany({ where: alvo, data: mudou })
       if (dias) await tx.$executeRaw`UPDATE "Event" SET "data" = "data" + ${dias}::int WHERE "churchId" = ${churchId} AND "id" = ANY(${alvo.id.in}::text[])`
+      if (dias || "hora" in mudou) await tx.assignment.updateMany({ where: { churchId, eventId: alvo.id }, data: SEM_RESPOSTA })
       return tx.event.findMany({ where: alvo })
     })
     registrar(`Editou o evento "${campos.titulo}" de ${formatDate(data)} e das próximas semanas (${rows.length} datas)`)
     return rows.map(toEvent)
+  })
+}
+
+/** Quantas pessoas estão escaladas no que vai ser excluído, para a tela avisar antes. */
+export async function contarEscalados(id: string, escopo: Escopo = "este") {
+  return secureAction("agenda", z.object({ id: idSchema, escopo: escopoSchema }), { id, escopo }, async ({ id, escopo }, { church }) => {
+    const e = await db.event.findUniqueOrThrow({ where: { id, churchId: church.id } })
+    const event = escopo === "proximos" && e.serieId ? { serieId: e.serieId, data: { gte: e.data } } : { id }
+    return (await db.assignment.findMany({ where: { churchId: church.id, event }, distinct: ["memberId"], select: { id: true } })).length
   })
 }
 

@@ -32,7 +32,7 @@ export default function PrivacidadePage() {
         <ul className="ml-5 list-disc space-y-2">
           <li>
             <strong>Dados dos membros</strong>, cadastrados pela igreja, um a um ou por planilha: nome, sexo, estado civil, contato, endereço,
-            datas (nascimento, batismo, membresia), situação, cargo, observações, ministérios, visitas e atendimentos pastorais (feitos e agendados), contribuições, certificados, a célula que
+            datas (nascimento, batismo, membresia), situação, cargo, observações, ministérios, escalas em que serve (com a resposta e, se a pessoa disser, o motivo de não poder), visitas e atendimentos pastorais (feitos e agendados), contribuições, certificados, a célula que
             frequentam, com a presença em cada reunião, as escolas da igreja que cursam (turma, presença nas aulas e
             conclusão) e a família de que fazem parte na igreja (quem é cônjuge, filho ou outro parente).
           </li>
@@ -96,7 +96,7 @@ export default function PrivacidadePage() {
           </li>
           <li>
             Endereços, mapa, agenda e anotações de visitas e atendimentos pastorais só vão para o administrador, a secretaria e o pastor. O líder de
-            célula recebe apenas as pessoas da sua célula, sem posição no mapa. O líder de ministério recebe só o nome e o telefone de quem serve no
+            célula recebe apenas as pessoas da sua célula, sem posição no mapa. O líder de ministério recebe só o nome, o telefone e as escalas de quem serve no
             ministério dele. A tesouraria recebe só os nomes, sem
             endereço nem contato. A secretaria ou o pastor de uma filial pode ficar restrito aos dados dela.
           </li>
@@ -123,7 +123,8 @@ export default function PrivacidadePage() {
           ele) e vê os próprios dados, a carteirinha, a célula com a sua presença, as escolas, os certificados emitidos e a
           agenda da igreja. Pais (responsável ou cônjuge na família) veem também os filhos menores de 18 anos, e quem usa o mesmo
           e-mail na mesma família vê o cadastro um do outro. Sobre outras pessoas, o membro vê o nome dos líderes da sua célula e
-          o endereço onde ela se reúne, que costuma ser a casa do anfitrião. Ele não vê outros dados delas, nem
+          o endereço onde ela se reúne, que costuma ser a casa do anfitrião. Quem está numa escala vê também o nome e a função de quem serve no mesmo dia e evento,
+          e a resposta que dá vai para quem monta a escala. Ele não vê outros dados delas, nem
           dízimos, ofertas ou qualquer dado financeiro.
           Se a igreja escolher, o portal mostra também o nome e o dia do aniversário dos membros ativos do mês e os nomes
           dos colegas de célula, sem idade, contato ou endereço. Pelo portal, o membro pode pedir a correção do telefone,

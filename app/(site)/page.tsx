@@ -2,7 +2,7 @@ import Link from "next/link"
 import {
   ArrowRight,
   BarChart3,
-  CalendarDays,
+  CalendarCheck, CalendarDays,
   Check,
   CloudUpload,
   Download,
@@ -52,6 +52,7 @@ const portalItens = [
   { icon: IdCard, text: "Carteirinha digital com QR Code, sempre no bolso" },
   { icon: HeartHandshake, text: "A célula, os líderes e a própria presença nas reuniões" },
   { icon: GraduationCap, text: "Escolas, presença nas aulas e certificados para baixar" },
+  { icon: CalendarCheck, text: "As escalas em que serve, para confirmar ou avisar que não pode" },
   { icon: CalendarDays, text: "Agenda da igreja e, se a igreja quiser, os aniversariantes do mês" },
 ]
 
@@ -63,6 +64,7 @@ const planoItens = [
   "Portal do membro instalável no celular",
   "Mapa interativo de membros",
   "Células com presença, visitantes e estudo da semana",
+  "Escalas dos ministérios com confirmação pelo portal",
   "Escolas (batismo, discipulado) com turmas e presença",
   "Sede e filiais com acesso separado por filial",
   "Certificados em lote",

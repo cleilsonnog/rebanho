@@ -15,12 +15,16 @@ export function MemberPicker({
   value,
   onChange,
   placeholder = "Selecione uma pessoa",
+  pessoas,
 }: {
   value?: string
   onChange: (id: string) => void
   placeholder?: string
+  /** Só estas pessoas (ex.: as de um ministério); sem isso, todos os membros que o usuário vê. */
+  pessoas?: { id: string; nome: string }[]
 }) {
-  const members = useApp((s) => s.members)
+  const todos = useApp((s) => s.members)
+  const members: { id: string; nome: string }[] = pessoas ?? todos
   const [open, setOpen] = React.useState(false)
   const [q, setQ] = React.useState("")
   const selected = members.find((m) => m.id === value)

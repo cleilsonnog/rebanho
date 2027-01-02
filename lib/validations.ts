@@ -258,6 +258,27 @@ export const ministrySchema = z
     voluntarios: membroIds(500, "Pessoas demais num ministério"),
   })
 
+/** A escala de um ministério num evento. Linha repetida (mesma pessoa e função) conta uma vez. */
+export const escalaSchema = z.object({
+  eventoId: id,
+  ministerioId: id,
+  pessoas: z.array(z.object({ membroId: id, funcao: texto(40), observacao: texto(200) })).max(100, "Pessoas demais numa escala"),
+})
+
+export const escaladoSchema = z.object({
+  id,
+  status: z.enum(["pendente", "confirmado", "recusado"], "Resposta inválida").optional(),
+  avisado: z.boolean().optional(),
+})
+
+/** Resposta do próprio membro, no portal. */
+export const respostaEscalaSchema = z.object({
+  membroId: id,
+  escalaId: id,
+  status: z.enum(["confirmado", "recusado"], "Resposta inválida"),
+  motivo: texto(200),
+})
+
 export const familySchema = z.object({
   nome: obrigatorio(80, "Nome da família"),
   membros: z

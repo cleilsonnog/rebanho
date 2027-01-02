@@ -6,6 +6,7 @@ export type Area =
   | "certificados"
   | "agenda"
   | "ministerios"
+  | "escalas"
   | "celulas"
   | "reunioes"
   | "estudos"
@@ -18,13 +19,14 @@ export type Area =
 
 /** O que cada função pode alterar. O admin pode tudo. Usado no servidor (vale) e na tela (só esconde botões). */
 const ESCRITA: Record<Exclude<UserRole, "admin">, Area[]> = {
-  secretaria: ["membros", "visitas", "certificados", "agenda", "ministerios", "celulas", "reunioes", "estudos", "escolas", "aulas"],
+  secretaria: ["membros", "visitas", "certificados", "agenda", "ministerios", "escalas", "celulas", "reunioes", "estudos", "escolas", "aulas"],
   // "aulas": qualquer função lança a presença, mas só das turmas em que é professor (lib/data.ts › turmasDoProfessor).
-  tesouraria: ["financeiro", "aulas"],
+  // "escalas": fora a secretaria, só nos ministérios que a pessoa lidera (lib/data.ts › ministeriosQueEscala). O pastor só acompanha.
+  tesouraria: ["financeiro", "aulas", "escalas"],
   pastor: ["membros", "visitas", "agenda", "reunioes", "estudos", "aulas"],
   // Líder de célula: lança as reuniões só das células que lidera (filtro em lib/data.ts › cellScope).
   // Montar a célula (liderança e membros) é da secretaria.
-  lider: ["agenda", "reunioes", "aulas"],
+  lider: ["agenda", "reunioes", "aulas", "escalas"],
 }
 
 const CUIDADO_PASTORAL: UserRole[] = ["admin", "secretaria", "pastor"]

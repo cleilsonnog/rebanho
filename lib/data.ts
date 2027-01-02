@@ -10,6 +10,7 @@ import { canRead, canWrite, memberScope } from "./permissions"
 import type {
   AppData,
   Appointment,
+  Assignment,
   AppUser,
   Cell,
   CellMeeting,
@@ -149,6 +150,21 @@ export const toMinistry = (r: MinistryRow): Ministry => ({
   funcoes: r.funcoes,
   congregacao: r.congregation?.nome ?? "",
   pessoas: r.members.map((m) => ({ ...m.member, lider: m.lider })),
+})
+
+export const assignmentInclude = { member: { select: { nome: true, telefone: true, portal: true } } } as const
+
+export const toAssignment = (r: P.Assignment & { member: { nome: string; telefone: string; portal: boolean } }): Assignment => ({
+  id: r.id,
+  eventoId: r.eventId,
+  ministerioId: r.ministryId,
+  membroId: r.memberId,
+  ...r.member,
+  funcao: r.funcao,
+  observacao: r.observacao,
+  status: r.status,
+  motivo: r.motivo,
+  avisadoEm: r.avisadoEm ? diaDe(r.avisadoEm) : undefined,
 })
 
 export const cellInclude = {
@@ -364,6 +380,20 @@ function protegerMembro(m: Member, escopo: ReturnType<typeof memberScope>): Memb
   return { ...semMapa, telefone: "", email: "", endereco: SEM_ENDERECO }
 }
 
+/**
+ * Ministérios em que o usuário monta a escala: admin e secretaria, todos (de uma filial, só os dela); os demais, só os
+ * que lideram. O pastor nem chega aqui: a função dele não grava escalas (lib/permissions.ts).
+ */
+export function ministeriosQueEscala(user: P.ChurchUser): P.Prisma.MinistryWhereInput {
+  const filial = filialDe(user)
+  if (filial) return { congregationId: filial }
+  return canWrite(user.papel, "ministerios") ? {} : { members: { some: { memberId: user.memberId ?? "-", lider: true } } }
+}
+
+/** Escalas que o usuário vê: as dos ministérios que vê e, se for de uma filial, só com as pessoas dela. */
+export const escalaScope = (churchId: string, user: P.ChurchUser) =>
+  ({ churchId, ministry: ministriesScope(user), member: membrosScope(user) }) satisfies P.Prisma.AssignmentWhereInput
+
 /** Carrega os dados da igreja ativa. Cada consulta é filtrada pela igreja e o que a função não pode ver não sai do servidor. */
 export async function loadAppData({ church, user }: Session): Promise<AppData> {
   const churchId = church.id
@@ -380,7 +410,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
   const turmas = { churchId, ...turmasVisiveis(user) }
   const professorSo = Object.keys(turmasVisiveis(user)).length > 0
 
-  const [filiais, members, families, correcoes, visits, appointments, transactions, events, ministries, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
+  const [filiais, members, families, correcoes, visits, appointments, transactions, events, ministries, assignments, certificates, cells, cellMeetings, cellStudies, schools, schoolClasses, schoolLessons, users, plano] = await Promise.all([
     loadFiliais(church),
     db.member.findMany({ where: membrosWhere, include: memberInclude, orderBy: { nome: "asc" } }),
     // Só as famílias de quem a pessoa vê (o líder, as da célula; a filial, as da filial).
@@ -393,6 +423,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     pode("financeiro") ? db.transaction.findMany({ where: { churchId }, orderBy: { data: "desc" } }) : [],
     db.event.findMany({ where: { churchId }, orderBy: [{ data: "asc" }, { hora: "asc" }] }),
     db.ministry.findMany({ where: { churchId, ...ministriesScope(user) }, include: ministryInclude(user), orderBy: { nome: "asc" } }),
+    db.assignment.findMany({ where: { ...escalaScope(churchId, user), event: { data: { gte: umAnoAtras } } }, include: assignmentInclude, orderBy: { createdAt: "asc" } }),
     pode("certificados") ? db.certificate.findMany({ where: dosMembros, orderBy: { emitidoEm: "desc" } }) : [],
     pode("celulas")
       ? db.cell.findMany({ where: { churchId, ...cellScope(user) }, include: cellInclude, orderBy: { nome: "asc" } })
@@ -427,6 +458,7 @@ export async function loadAppData({ church, user }: Session): Promise<AppData> {
     transactions: transactions.map(toTransaction),
     events: events.map(toEvent),
     ministries: ministries.map(toMinistry),
+    assignments: assignments.map(toAssignment),
     certificates: certificates.map(toCertificate),
     cells: cells.map(toCell),
     cellMeetings: cellMeetings.map(toCellMeeting),

@@ -2,9 +2,12 @@
 
 import { z } from "zod"
 
+import { ActionError } from "../church"
+import { toDate } from "../data"
 import { db } from "../db"
+import { hojeISO } from "../format"
 import { portalAction } from "../portal"
-import { correctionSchema } from "../validations"
+import { correctionSchema, respostaEscalaSchema } from "../validations"
 
 // Ações do próprio membro no portal (/membro). Passam por `portalAction`, que confere o acesso pelo e-mail.
 
@@ -29,4 +32,20 @@ export async function requestCorrection(input: z.input<typeof correctionSchema>)
     ])
     return { enviado: true as const }
   })
+}
+
+/** O membro diz se pode servir. Dá para mudar a resposta até o dia do evento. */
+export async function responderEscala(input: z.input<typeof respostaEscalaSchema>) {
+  return portalAction(
+    respostaEscalaSchema,
+    input,
+    async ({ membroId, escalaId, status, motivo }, { churchId }) => {
+      const { count } = await db.assignment.updateMany({
+        where: { id: escalaId, churchId, memberId: membroId, event: { data: { gte: toDate(hojeISO()) } } },
+        data: { status, motivo: status === "recusado" ? motivo : "" },
+      })
+      if (!count) throw new ActionError("Esta escala mudou ou já passou. Recarregue a página.")
+    },
+    "escala"
+  )
 }

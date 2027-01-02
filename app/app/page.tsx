@@ -21,7 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { MONTHS, MONTHS_LONG, TIPO_ATENDIMENTO_LABEL, age, ageBands, dataDeHoje, aniversariantesDaSemana, formatAxisBRL, formatBRL, hojeISO, inicioDaSemana, parseISO, quando } from "@/lib/format"
+import { MONTHS, MONTHS_LONG, TIPO_ATENDIMENTO_LABEL, age, ageBands, dataDeHoje, aniversariantesDaSemana, formatAxisBRL, formatBRL, formatDate, hojeISO, inicioDaSemana, parseISO, quando } from "@/lib/format"
 import { canRead, canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -34,7 +34,7 @@ const genderConfig = {
 } satisfies ChartConfig
 
 export default function DashboardPage() {
-  const { members, transactions, visits, appointments, events, church } = useApp()
+  const { members, transactions, visits, appointments, assignments, ministries, events, church } = useApp()
   const papel = useApp((s) => s.me.papel)
   const veFinanceiro = canRead(papel, "financeiro")
   const estudo = useApp((s) => s.cellStudies.find((e) => e.semana === inicioDaSemana(hojeISO())))
@@ -84,9 +84,14 @@ export default function DashboardPage() {
       semVisita,
       // Os atrasados também, para alguém registrar ou remarcar.
       agendaPastoral: appointments.slice(0, 6),
+      // Quem avisou que não pode servir daqui para a frente: falta achar alguém para o lugar.
+      naoPodem: assignments.flatMap((a) => {
+        const evento = a.status === "recusado" && events.find((e) => e.id === a.eventoId && e.data >= hojeISO())
+        return evento ? [{ ...a, evento, ministerio: ministries.find((m) => m.id === a.ministerioId)?.nome }] : []
+      }).sort((a, b) => a.evento.data.localeCompare(b.evento.data)),
       proximos: events.filter((e) => e.data >= hojeISO()).slice(0, 5),
     }
-  }, [members, transactions, visits, appointments, events])
+  }, [members, transactions, visits, appointments, assignments, ministries, events])
 
   const totalGenero = data.genero.reduce((a, g) => a + g.total, 0) || 1
 
@@ -259,6 +264,27 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {data.naoPodem.length > 0 && (
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle>Não podem servir ({data.naoPodem.length})</CardTitle>
+            <CardDescription>Avisaram que não podem na próxima escala. Falta colocar alguém no lugar.</CardDescription>
+            <CardAction>
+              <Button variant="outline" size="sm" asChild><Link href="/app/escalas">Ver escalas</Link></Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {data.naoPodem.slice(0, 9).map((a) => (
+              <div key={a.id} className="min-w-0 rounded-lg border p-3">
+                <p className="truncate text-sm font-medium">{a.nome}</p>
+                <p className="truncate text-xs text-muted-foreground">{[formatDate(a.evento.data), a.evento.titulo, a.ministerio, a.funcao].filter(Boolean).join(" · ")}</p>
+                {a.motivo && <p className="mt-1 text-xs">{a.motivo}</p>}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {canRead(papel, "visitas") && data.agendaPastoral.length > 0 && (
         <Card className="mt-4">

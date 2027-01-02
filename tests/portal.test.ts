@@ -113,7 +113,7 @@ describe("quem a conta vê", () => {
 })
 
 describe("dados do portal", () => {
-  it("traz a pessoa, a célula, as escolas e a agenda, sem nada de outras pessoas além dos líderes", async () => {
+  it("traz a pessoa, a célula, as escolas e a agenda, sem nada de outras pessoas além dos líderes e da equipe da escala", async () => {
     const comCelula = await db.member.findFirstOrThrow({ where: { churchId: igreja.id, cellId: { not: null }, enrollments: { some: {} } } })
     const d = await carregarPortal(igreja.id, comCelula.id)
     expect(d.membro.id).toBe(comCelula.id)
@@ -121,7 +121,7 @@ describe("dados do portal", () => {
     expect(d.celula!.presencas).toBeLessThanOrEqual(d.celula!.reunioes)
     expect(d.escolas.length).toBeGreaterThan(0)
     for (const e of d.escolas) expect(e.presencas).toBeLessThanOrEqual(e.aulas)
-    expect(Object.keys(d).filter((k) => d[k as keyof typeof d] !== undefined).sort()).toEqual(["celula", "certificados", "church", "escolas", "eventos", "membro"])
+    expect(Object.keys(d).filter((k) => d[k as keyof typeof d] !== undefined).sort()).toEqual(["celula", "certificados", "church", "escalas", "escolas", "eventos", "membro"])
     // Dos líderes só vai o nome: telefone e e-mail deles não podem aparecer (o endereço da célula é o do anfitrião, de propósito).
     const lideres = await db.member.findMany({ where: { cellRoles: { some: { cellId: comCelula.cellId! } }, id: { not: comCelula.id } } })
     const json = JSON.stringify(d)

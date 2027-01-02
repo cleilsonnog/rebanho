@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { notify, useFormAction } from "@/hooks/use-form-action"
 import { DIAS_SEMANA, MONTHS_LONG, dataDeHoje, formatDate, formatDateLong, parseISO } from "@/lib/format"
+import { contarEscalados } from "@/lib/actions/events"
 import { canWrite } from "@/lib/permissions"
 import { useApp } from "@/lib/store"
 import type { ChurchEvent } from "@/lib/types"
@@ -149,11 +150,22 @@ function EventoForm({ open, onOpenChange, data, evento: atual }: { open: boolean
   )
 }
 
+/** Confere no servidor se há gente escalada (o líder não vê todas as escalas) e pede para confirmar. */
+async function confirmarEscalados(id: string, escopo: Escopo) {
+  const r = await contarEscalados(id, escopo).catch(() => ({ ok: false as const, error: "Sem conexão com o servidor. Tente de novo." }))
+  if (!r.ok) {
+    toast.error(r.error)
+    return false
+  }
+  return r.data === 0 || confirm(`${r.data === 1 ? "1 pessoa está escalada" : `${r.data} pessoas estão escaladas`}. Excluir apaga também a escala. Continuar?`)
+}
+
 /** Excluir um evento que se repete: só a data escolhida ou também as próximas. */
 function ExcluirSerie({ evento, onClose }: { evento?: ChurchEvent; onClose: () => void }) {
   const removeEvent = useApp((s) => s.removeEvent)
-  const excluir = (escopo: Escopo) => {
+  const excluir = async (escopo: Escopo) => {
     onClose()
+    if (!(await confirmarEscalados(evento!.id, escopo))) return
     void notify(removeEvent(evento!.id, escopo), escopo === "este" ? "Evento excluído" : "Datas excluídas")
   }
   return (
@@ -273,7 +285,10 @@ export default function AgendaPage() {
                       variant="ghost"
                       size="xs"
                       className="text-destructive"
-                      onClick={() => (e.serieId ? setExcluindo(e) : confirm("Excluir este evento?") && notify(removeEvent(e.id, "este"), "Evento excluído"))}
+                      onClick={async () => {
+                        if (e.serieId) return setExcluindo(e)
+                        if (confirm("Excluir este evento?") && (await confirmarEscalados(e.id, "este"))) void notify(removeEvent(e.id, "este"), "Evento excluído")
+                      }}
                     >
                       <Trash2 /> Remover
                     </Button>

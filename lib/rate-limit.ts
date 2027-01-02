@@ -27,6 +27,8 @@ export const LIMITES = {
   aceite: { max: 10, segundos: 3600 },
   /** Pedidos do membro no portal (correção de dados), por conta. */
   portal: { max: 10, segundos: 3600 },
+  /** Respostas de escala no portal, por conta (a família pode ter várias no mês). */
+  escala: { max: 60, segundos: 3600 },
   /** Página pública da carteirinha, por IP. */
   verificar: { max: 30, segundos: 60 },
 } as const

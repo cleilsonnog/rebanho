@@ -25,6 +25,7 @@ const AREAS: Record<string, string> = {
   aulas: "Aulas",
   agenda: "Agenda",
   ministerios: "Ministérios",
+  escalas: "Escalas",
   certificados: "Certificados",
   financeiro: "Financeiro",
   whatsapp: "WhatsApp",

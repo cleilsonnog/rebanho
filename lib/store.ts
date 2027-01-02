@@ -7,6 +7,7 @@ import type { ActionResult } from "./action"
 import * as cells from "./actions/cells"
 import * as certificates from "./actions/certificates"
 import * as church from "./actions/church"
+import * as escalas from "./actions/escalas"
 import * as events from "./actions/events"
 import * as families from "./actions/families"
 import * as finance from "./actions/finance"
@@ -21,6 +22,7 @@ import type { Escopo } from "./validations"
 import type {
   AppData,
   Appointment,
+  Assignment,
   AppUser,
   Cell,
   CellMeeting,
@@ -79,6 +81,9 @@ interface AppState extends AppData {
 
   saveMinistry: (id: string | undefined, m: Parameters<typeof ministries.saveMinistry>[1]) => Promise<ActionResult<Ministry>>
   removeMinistry: (id: string) => Promise<ActionResult>
+  /** Devolve também quem já serve em outro ministério no mesmo dia. */
+  saveEscala: (e: Input<typeof escalas.saveEscala>) => ReturnType<typeof escalas.saveEscala>
+  updateEscalado: (e: Input<typeof escalas.updateEscalado>) => Promise<ActionResult<Assignment>>
 
   addCell: (c: Input<typeof cells.createCell>) => Promise<ActionResult<Cell>>
   updateCell: (id: string, c: Input<typeof cells.createCell>) => Promise<ActionResult<Cell>>
@@ -195,6 +200,7 @@ function createAppStore(data: AppData) {
           families: s.families.filter((f) => s.members.some((x) => x.id !== id && x.familiaId === f.id)),
           visits: s.visits.filter((v) => v.membroId !== id),
           appointments: s.appointments.filter((a) => a.membroId !== id),
+          assignments: s.assignments.filter((a) => a.membroId !== id),
           certificates: s.certificates.filter((c) => c.membroId !== id),
           ministries: s.ministries.map((x) => ({ ...x, pessoas: x.pessoas.filter((p) => p.id !== id) })),
           cells: s.cells.map((c) => ({
@@ -285,9 +291,21 @@ function createAppStore(data: AppData) {
 
     addEvent: (e) =>
       apply(events.createEvent(e), (novos) => set((s) => ({ events: putEvents(s.events, novos) }))),
-    updateEvent: (id, e, escopo) => apply(events.updateEvent(id, e, escopo), (evs) => set((s) => ({ events: putEvents(s.events, evs) }))),
+    updateEvent: (id, e, escopo) => apply(events.updateEvent(id, e, escopo), (evs) =>
+        set((s) => {
+          // Mudou o dia ou a hora: quem estava escalado volta a "sem resposta" (o servidor faz o mesmo).
+          const antes = new Map(s.events.map((x) => [x.id, x.data + x.hora]))
+          const remarcados = new Set(evs.filter((x) => antes.get(x.id) !== x.data + x.hora).map((x) => x.id))
+          return {
+            events: putEvents(s.events, evs),
+            assignments: s.assignments.map((a) => (remarcados.has(a.eventoId) ? { ...a, status: "pendente", motivo: "", avisadoEm: undefined } : a)),
+          }
+        })
+      ),
     removeEvent: (id, escopo) =>
-      apply(events.deleteEvent(id, escopo), (ids) => set((s) => ({ events: s.events.filter((e) => !ids.includes(e.id)) }))),
+      apply(events.deleteEvent(id, escopo), (ids) =>
+        set((s) => ({ events: s.events.filter((e) => !ids.includes(e.id)), assignments: s.assignments.filter((a) => !ids.includes(a.eventoId)) }))
+      ),
 
     saveMinistry: (id, m) =>
       apply(ministries.saveMinistry(id, m), (salvo) =>
@@ -298,8 +316,14 @@ function createAppStore(data: AppData) {
       ),
     removeMinistry: (id) =>
       apply(ministries.deleteMinistry(id), () =>
-        set((s) => ({ ministries: s.ministries.filter((x) => x.id !== id), members: comMinisterio(s.members, s.ministries.find((x) => x.id === id)) }))
+        set((s) => ({ ministries: s.ministries.filter((x) => x.id !== id), assignments: s.assignments.filter((a) => a.ministerioId !== id), members: comMinisterio(s.members, s.ministries.find((x) => x.id === id)) }))
       ),
+
+    saveEscala: (e) =>
+      apply(escalas.saveEscala(e), ({ escala }) =>
+        set((s) => ({ assignments: [...s.assignments.filter((a) => a.eventoId !== e.eventoId || a.ministerioId !== e.ministerioId), ...escala] }))
+      ),
+    updateEscalado: (e) => apply(escalas.updateEscalado(e), (salvo) => set((s) => ({ assignments: s.assignments.map((a) => (a.id === salvo.id ? salvo : a)) }))),
 
     addCell: (c) => apply(cells.createCell(c), (cell) => set((s) => ({ cells: putCell(s.cells, cell) }))),
     updateCell: (id, c) => apply(cells.updateCell(id, c), (cell) => set((s) => ({ cells: putCell(s.cells, cell) }))),

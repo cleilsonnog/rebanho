@@ -114,6 +114,27 @@ export interface Ministry {
   pessoas: { id: string; nome: string; telefone: string; lider: boolean }[]
 }
 
+export type AssignmentStatus = "pendente" | "confirmado" | "recusado"
+
+/** Uma pessoa na escala. Nome e telefone vêm junto: o líder do ministério não recebe o cadastro dela. */
+export interface Assignment {
+  id: string
+  eventoId: string
+  ministerioId: string
+  membroId: string
+  nome: string
+  telefone: string
+  /** Tem o portal liberado: pode responder por lá. */
+  portal: boolean
+  funcao: string
+  observacao: string
+  status: AssignmentStatus
+  /** Por que não pode, se a pessoa disse no portal. */
+  motivo: string
+  /** Dia em que foi avisada; vazio = falta avisar. */
+  avisadoEm?: string
+}
+
 export interface IssuedCertificate {
   id: string
   membroId: string
@@ -276,6 +297,8 @@ export interface AppData {
   events: ChurchEvent[]
   /** Todos, para quem cuida das pessoas; os demais, só os que lideram (lib/data.ts › ministriesScope). */
   ministries: Ministry[]
+  /** Escalas desses ministérios, de 12 meses atrás em diante. */
+  assignments: Assignment[]
   certificates: IssuedCertificate[]
   cells: Cell[]
   /** Reuniões dos últimos 12 meses. */

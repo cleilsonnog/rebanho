@@ -1,6 +1,7 @@
 import {
   Award,
   Cake,
+  CalendarCheck,
   FileSpreadsheet,
   GraduationCap,
   HandCoins,
@@ -137,6 +138,16 @@ export const FEATURES: Feature[] = [
       "Casa do anfitrião no mapa",
     ],
     appHref: "/app/celulas",
+  },
+  {
+    slug: "escalas",
+    icon: CalendarCheck,
+    title: "Escalas",
+    short: "Quem serve em cada culto, com a confirmação pelo celular.",
+    description:
+      "O líder monta a escala do ministério por culto e por função, ou copia a de outro dia. Quem tem o portal do membro responde por lá se pode servir, e quem não tem recebe a mensagem pronta no WhatsApp. Se alguém não puder, aparece no painel do líder.",
+    bullets: ["Escala por ministério, culto e função", "Confirmo ou Não posso pelo portal do membro", "Aviso quando a pessoa já serve no mesmo dia", "Escala do mês para imprimir ou colar no grupo"],
+    appHref: "/app/escalas",
   },
   {
     slug: "escolas",
