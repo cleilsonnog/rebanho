@@ -37,6 +37,7 @@ function VisitasContent() {
   const igreja = useApp((s) => s.church.nome)
   const removeVisit = useApp((s) => s.removeVisit)
   const setAvisado = useApp((s) => s.setAvisado)
+  const setConfirmado = useApp((s) => s.setConfirmado)
   const removeAppointment = useApp((s) => s.removeAppointment)
   const pode = useApp((s) => canWrite(s.me.papel, "visitas"))
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
@@ -48,7 +49,10 @@ function VisitasContent() {
   const doResponsavel = (v: { responsavel: string }) => resp === "todos" || v.responsavel === resp
   const agenda = appointments.filter(doResponsavel)
   const lista = visits.filter(doResponsavel)
-  const faltaAvisar = agenda.filter((a) => a.data >= hoje && !a.avisado).length
+  const proximos = agenda.filter((a) => a.data >= hoje)
+  const faltaAvisar = proximos.filter((a) => !a.avisado).length
+  const semResposta = proximos.filter((a) => a.avisado && !a.confirmadoEm).length
+  const pendencias = [faltaAvisar && `${faltaAvisar} sem aviso`, semResposta && `${semResposta} sem confirmação`].filter(Boolean).join(" · ")
   const fechar = () => setJanela(null)
 
   return (
@@ -68,7 +72,7 @@ function VisitasContent() {
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <div>
             <CardTitle>Agenda</CardTitle>
-            {faltaAvisar > 0 && <p className="mt-1 text-sm text-muted-foreground">{faltaAvisar === 1 ? "Falta avisar 1 pessoa" : `Falta avisar ${faltaAvisar} pessoas`}</p>}
+            {pendencias && <p className="mt-1 text-sm text-muted-foreground">{pendencias}</p>}
           </div>
           <Select value={resp} onValueChange={setResp}>
             <SelectTrigger className="w-48" aria-label="Responsável"><SelectValue /></SelectTrigger>
@@ -99,10 +103,16 @@ function VisitasContent() {
                   <p className="text-xs text-muted-foreground">{[a.responsavel, a.tipo === "visita" && m.endereco.bairro, m.telefone || "sem telefone"].filter(Boolean).join(" · ")}</p>
                   {a.observacao && <p className="mt-1 text-sm">{a.observacao}</p>}
                   {a.data >= hoje && (
-                    <label className="mt-2 flex w-fit items-center gap-2 text-sm">
-                      <Checkbox checked={!!a.avisado} disabled={!pode} onCheckedChange={(c) => notify(setAvisado(a.id, c === true))} />
-                      {a.avisado ? `Avisado em ${formatDate(a.avisado.em)} por ${a.avisado.por}` : "Falta avisar"}
-                    </label>
+                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                      <label className="flex items-center gap-2">
+                        <Checkbox checked={!!a.avisado} disabled={!pode} onCheckedChange={(c) => notify(setAvisado(a.id, c === true))} />
+                        {a.avisado ? `Avisado em ${formatDate(a.avisado.em)} por ${a.avisado.por}` : "Falta avisar"}
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <Checkbox checked={!!a.confirmadoEm} disabled={!pode} onCheckedChange={(c) => notify(setConfirmado(a.id, c === true))} />
+                        {a.confirmadoEm ? `Confirmou em ${formatDate(a.confirmadoEm)}` : "Falta confirmar"}
+                      </label>
+                    </div>
                   )}
                 </div>
                 {pode && (

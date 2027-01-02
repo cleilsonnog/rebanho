@@ -92,6 +92,7 @@ export const toAppointment = (r: P.Appointment): Appointment => ({
   motivo: r.motivo,
   observacao: r.observacao,
   avisado: r.avisadoEm ? { em: diaDe(r.avisadoEm), por: r.avisadoPor ?? "" } : undefined,
+  confirmadoEm: r.confirmadoEm ? diaDe(r.confirmadoEm) : undefined,
 })
 
 export const toTransaction = (r: P.Transaction): Transaction => ({

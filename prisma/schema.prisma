@@ -278,22 +278,24 @@ model Visit {
 
 /// Agenda pastoral: visita ou gabinete marcado. Sai daqui quando é registrado (vira Visit) ou cancelado.
 model Appointment {
-  id          String          @id @default(cuid())
-  churchId    String
-  church      Church          @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  memberId    String
-  member      Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  tipo        TipoAtendimento
-  data        DateTime        @db.Date
+  id           String          @id @default(cuid())
+  churchId     String
+  church       Church          @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  memberId     String
+  member       Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  tipo         TipoAtendimento
+  data         DateTime        @db.Date
   /// Vazia = hora a combinar.
-  hora        String          @default("") @db.VarChar(5)
-  responsavel String
-  motivo      String
-  observacao  String          @default("")
+  hora         String          @default("") @db.VarChar(5)
+  responsavel  String
+  motivo       String
+  observacao   String          @default("")
   /// Quando a pessoa foi avisada, e por quem da equipe. Vazio = falta avisar; remarcar esvazia.
-  avisadoEm   DateTime?
-  avisadoPor  String?
-  createdAt   DateTime        @default(now())
+  avisadoEm    DateTime?
+  avisadoPor   String?
+  /// Quando a equipe anotou que a pessoa confirmou. Só existe com o aviso; remarcar esvazia.
+  confirmadoEm DateTime?
+  createdAt    DateTime        @default(now())
 
   @@index([churchId, data])
 }

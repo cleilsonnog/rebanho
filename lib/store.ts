@@ -66,6 +66,7 @@ interface AppState extends AppData {
   removeVisit: (id: string) => Promise<ActionResult>
   saveAppointment: (id: string | undefined, a: Parameters<typeof visits.saveAppointment>[1]) => Promise<ActionResult<Appointment>>
   setAvisado: (id: string, avisado: boolean) => Promise<ActionResult<Appointment>>
+  setConfirmado: (id: string, confirmado: boolean) => Promise<ActionResult<Appointment>>
   removeAppointment: (id: string) => Promise<ActionResult>
 
   addTransaction: (t: Input<typeof finance.createTransaction>) => Promise<ActionResult<Transaction>>
@@ -274,6 +275,7 @@ function createAppStore(data: AppData) {
     removeVisit: (id) => apply(visits.deleteVisit(id), () => set((s) => ({ visits: s.visits.filter((v) => v.id !== id) }))),
     saveAppointment: (id, a) => apply(visits.saveAppointment(id, a), (salvo) => set((s) => ({ appointments: putAppointment(s.appointments, salvo) }))),
     setAvisado: (id, avisado) => apply(visits.setAvisado(id, avisado), (salvo) => set((s) => ({ appointments: putAppointment(s.appointments, salvo) }))),
+    setConfirmado: (id, confirmado) => apply(visits.setConfirmado(id, confirmado), (salvo) => set((s) => ({ appointments: putAppointment(s.appointments, salvo) }))),
     removeAppointment: (id) => apply(visits.deleteAppointment(id), () => set((s) => ({ appointments: s.appointments.filter((a) => a.id !== id) }))),
 
     addTransaction: (t) =>

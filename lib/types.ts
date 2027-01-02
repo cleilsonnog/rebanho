@@ -74,6 +74,8 @@ export interface Appointment {
   observacao: string
   /** Dia em que a pessoa foi avisada e quem avisou; vazio = falta avisar. */
   avisado?: { em: string; por: string }
+  /** Dia em que a pessoa confirmou; vazio = ainda não. */
+  confirmadoEm?: string
 }
 
 export type TransactionType = "entrada" | "saida"

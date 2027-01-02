@@ -13,6 +13,9 @@ import { appointmentSchema, idSchema, visitSchema } from "../validations"
 const comNome = { member: { select: { nome: true } } } as const
 const oQue = (tipo: TipoAtendimento, nome: string) => (tipo === "gabinete" ? `o gabinete com ${nome}` : `a visita a ${nome}`)
 
+/** Sem o aviso, também não há confirmação. */
+const SEM_AVISO = { avisadoEm: null, avisadoPor: null, confirmadoEm: null }
+
 /** Registra o que já aconteceu. Se veio da agenda, o agendamento sai dela; a "próxima data" entra, sem hora. */
 export async function createVisit(input: z.input<typeof visitSchema>) {
   return secureAction("visitas", visitSchema, input, async ({ membroId, agendamentoId, data, proximaVisita, ...v }, { church, user }, registrar) => {
@@ -68,13 +71,13 @@ export async function saveAppointment(id: string | undefined, input: z.input<typ
     }
 
     const dados = { ...a, memberId: membroId, data: toDate(data) }
-    // Mudou o que a pessoa foi avisada (quem, quando, com quem): precisa avisar de novo.
+    // Mudou o que a pessoa foi avisada (quem, quando, com quem): precisa avisar e confirmar de novo.
     const antes = id && (await db.appointment.findFirst({ where: { id, churchId: church.id, member: membrosScope(user) } }))
     const mudou =
       antes &&
       (antes.memberId !== membroId || toISO(antes.data) !== data || antes.hora !== a.hora || antes.tipo !== a.tipo || antes.responsavel !== a.responsavel)
     const row = id
-      ? await db.appointment.update({ where: { id, churchId: church.id, member: membrosScope(user) }, data: { ...dados, ...(mudou && { avisadoEm: null, avisadoPor: null }) }, include: comNome })
+      ? await db.appointment.update({ where: { id, churchId: church.id, member: membrosScope(user) }, data: { ...dados, ...(mudou && SEM_AVISO) }, include: comNome })
       : await db.appointment.create({ data: { ...dados, churchId: church.id }, include: comNome })
     registrar(`${id ? "Alterou" : "Agendou"} ${oQue(row.tipo, row.member.nome)} ${id ? "na agenda, em" : "para"} ${formatDate(data)}${a.hora && ` às ${a.hora}`}`)
     return toAppointment(row)
@@ -86,10 +89,24 @@ export async function setAvisado(id: string, avisado: boolean) {
   return secureAction("visitas", z.object({ id: idSchema, avisado: z.boolean() }), { id, avisado }, async ({ id, avisado }, { church, user }, registrar) => {
     const row = await db.appointment.update({
       where: { id, churchId: church.id, member: membrosScope(user) },
-      data: avisado ? { avisadoEm: new Date(), avisadoPor: user.nome } : { avisadoEm: null, avisadoPor: null },
+      data: avisado ? { avisadoEm: new Date(), avisadoPor: user.nome } : SEM_AVISO,
       include: comNome,
     })
     registrar(`${avisado ? "Marcou" : "Desmarcou"} como avisado: ${row.member.nome}, agendamento de ${formatDate(toISO(row.data))}`)
+    return toAppointment(row)
+  })
+}
+
+/** Anota (ou tira) que a pessoa confirmou. Quem confirmou já sabe: se faltava o aviso, ele fica marcado junto. */
+export async function setConfirmado(id: string, confirmado: boolean) {
+  return secureAction("visitas", z.object({ id: idSchema, confirmado: z.boolean() }), { id, confirmado }, async ({ id, confirmado }, { church, user }, registrar) => {
+    const where = { id, churchId: church.id, member: membrosScope(user) }
+    const agora = new Date()
+    const [, row] = await db.$transaction([
+      db.appointment.updateMany({ where: { ...where, avisadoEm: null }, data: confirmado ? { avisadoEm: agora, avisadoPor: user.nome } : {} }),
+      db.appointment.update({ where, data: { confirmadoEm: confirmado ? agora : null }, include: comNome }),
+    ])
+    registrar(`${confirmado ? "Marcou" : "Desmarcou"} como confirmado: ${row.member.nome}, agendamento de ${formatDate(toISO(row.data))}`)
     return toAppointment(row)
   })
 }
