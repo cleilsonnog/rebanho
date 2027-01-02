@@ -5,7 +5,7 @@ import { z } from "zod"
 import { secureAction } from "../action"
 import { ActionError } from "../church"
 import { db } from "../db"
-import { assertMembers, membrosScope, toAppointment, toDate, toVisit } from "../data"
+import { assertMembers, membrosScope, toAppointment, toDate, toISO, toVisit } from "../data"
 import { formatDate, hojeISO } from "../format"
 import type { TipoAtendimento } from "../types"
 import { appointmentSchema, idSchema, visitSchema } from "../validations"
@@ -68,10 +68,28 @@ export async function saveAppointment(id: string | undefined, input: z.input<typ
     }
 
     const dados = { ...a, memberId: membroId, data: toDate(data) }
+    // Mudou o que a pessoa foi avisada (quem, quando, com quem): precisa avisar de novo.
+    const antes = id && (await db.appointment.findFirst({ where: { id, churchId: church.id, member: membrosScope(user) } }))
+    const mudou =
+      antes &&
+      (antes.memberId !== membroId || toISO(antes.data) !== data || antes.hora !== a.hora || antes.tipo !== a.tipo || antes.responsavel !== a.responsavel)
     const row = id
-      ? await db.appointment.update({ where: { id, churchId: church.id, member: membrosScope(user) }, data: dados, include: comNome })
+      ? await db.appointment.update({ where: { id, churchId: church.id, member: membrosScope(user) }, data: { ...dados, ...(mudou && { avisadoEm: null, avisadoPor: null }) }, include: comNome })
       : await db.appointment.create({ data: { ...dados, churchId: church.id }, include: comNome })
     registrar(`${id ? "Alterou" : "Agendou"} ${oQue(row.tipo, row.member.nome)} ${id ? "na agenda, em" : "para"} ${formatDate(data)}${a.hora && ` às ${a.hora}`}`)
+    return toAppointment(row)
+  })
+}
+
+/** Marca (ou desmarca) que a pessoa já foi avisada do agendamento. */
+export async function setAvisado(id: string, avisado: boolean) {
+  return secureAction("visitas", z.object({ id: idSchema, avisado: z.boolean() }), { id, avisado }, async ({ id, avisado }, { church, user }, registrar) => {
+    const row = await db.appointment.update({
+      where: { id, churchId: church.id, member: membrosScope(user) },
+      data: avisado ? { avisadoEm: new Date(), avisadoPor: user.nome } : { avisadoEm: null, avisadoPor: null },
+      include: comNome,
+    })
+    registrar(`${avisado ? "Marcou" : "Desmarcou"} como avisado: ${row.member.nome}, agendamento de ${formatDate(toISO(row.data))}`)
     return toAppointment(row)
   })
 }
@@ -79,6 +97,6 @@ export async function saveAppointment(id: string | undefined, input: z.input<typ
 export async function deleteAppointment(id: string) {
   return secureAction("visitas", idSchema, id, async (id, { church, user }, registrar) => {
     const row = await db.appointment.delete({ where: { id, churchId: church.id, member: membrosScope(user) }, include: comNome })
-    registrar(`Cancelou ${oQue(row.tipo, row.member.nome)} de ${formatDate(row.data.toISOString().slice(0, 10))}`)
+    registrar(`Cancelou ${oQue(row.tipo, row.member.nome)} de ${formatDate(toISO(row.data))}`)
   })
 }

@@ -4,6 +4,7 @@ import { db } from "./db"
 import { ActionError, type Session } from "./church"
 import type * as P from "./generated/prisma/client"
 import { contatoWhatsApp } from "./contato"
+import { diaDe } from "./format"
 import { planoDaIgreja } from "./limite"
 import { canRead, canWrite, memberScope } from "./permissions"
 import type {
@@ -90,6 +91,7 @@ export const toAppointment = (r: P.Appointment): Appointment => ({
   responsavel: r.responsavel,
   motivo: r.motivo,
   observacao: r.observacao,
+  avisado: r.avisadoEm ? { em: diaDe(r.avisadoEm), por: r.avisadoPor ?? "" } : undefined,
 })
 
 export const toTransaction = (r: P.Transaction): Transaction => ({

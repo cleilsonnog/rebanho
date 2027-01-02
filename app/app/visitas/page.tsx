@@ -11,6 +11,7 @@ import { MemberAvatar } from "@/components/app/member-avatar"
 import { PageHeader, StatCard } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { notify } from "@/hooks/use-form-action"
@@ -35,6 +36,7 @@ function VisitasContent() {
   const members = useApp((s) => s.members)
   const igreja = useApp((s) => s.church.nome)
   const removeVisit = useApp((s) => s.removeVisit)
+  const setAvisado = useApp((s) => s.setAvisado)
   const removeAppointment = useApp((s) => s.removeAppointment)
   const pode = useApp((s) => canWrite(s.me.papel, "visitas"))
   const byId = React.useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
@@ -46,6 +48,7 @@ function VisitasContent() {
   const doResponsavel = (v: { responsavel: string }) => resp === "todos" || v.responsavel === resp
   const agenda = appointments.filter(doResponsavel)
   const lista = visits.filter(doResponsavel)
+  const faltaAvisar = agenda.filter((a) => a.data >= hoje && !a.avisado).length
   const fechar = () => setJanela(null)
 
   return (
@@ -63,7 +66,10 @@ function VisitasContent() {
 
       <Card className="mt-4">
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Agenda</CardTitle>
+          <div>
+            <CardTitle>Agenda</CardTitle>
+            {faltaAvisar > 0 && <p className="mt-1 text-sm text-muted-foreground">{faltaAvisar === 1 ? "Falta avisar 1 pessoa" : `Falta avisar ${faltaAvisar} pessoas`}</p>}
+          </div>
           <Select value={resp} onValueChange={setResp}>
             <SelectTrigger className="w-48" aria-label="Responsável"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -92,13 +98,19 @@ function VisitasContent() {
                   </div>
                   <p className="text-xs text-muted-foreground">{[a.responsavel, a.tipo === "visita" && m.endereco.bairro, m.telefone || "sem telefone"].filter(Boolean).join(" · ")}</p>
                   {a.observacao && <p className="mt-1 text-sm">{a.observacao}</p>}
+                  {a.data >= hoje && (
+                    <label className="mt-2 flex w-fit items-center gap-2 text-sm">
+                      <Checkbox checked={!!a.avisado} disabled={!pode} onCheckedChange={(c) => notify(setAvisado(a.id, c === true))} />
+                      {a.avisado ? `Avisado em ${formatDate(a.avisado.em)} por ${a.avisado.por}` : "Falta avisar"}
+                    </label>
+                  )}
                 </div>
                 {pode && (
                   <div className="flex shrink-0 flex-wrap gap-1">
                     {a.data >= hoje && m.telefone && (
-                      <Button size="sm" variant="outline" asChild>
-                        <a href={whatsappLink(m.telefone, avisoAgendamento(a, m.nome, igreja))} target="_blank" rel="noreferrer" aria-label={`Avisar ${m.nome} pelo WhatsApp`}>
-                          <MessageCircle /> Avisar
+                      <Button size="sm" variant={a.avisado ? "ghost" : "outline"} asChild>
+                        <a onClick={() => notify(setAvisado(a.id, true), "Marcado como avisado. Se não enviou, desmarque.")} href={whatsappLink(m.telefone, avisoAgendamento(a, m.nome, igreja))} target="_blank" rel="noreferrer" aria-label={`Avisar ${m.nome} pelo WhatsApp`}>
+                          <MessageCircle /> {a.avisado ? "Avisar de novo" : "Avisar"}
                         </a>
                       </Button>
                     )}

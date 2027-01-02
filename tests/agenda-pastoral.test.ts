@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { createVisit, deleteAppointment, saveAppointment } from "@/lib/actions/visits"
+import { createVisit, deleteAppointment, saveAppointment, setAvisado } from "@/lib/actions/visits"
 import { loadAppData } from "@/lib/data"
 import { db } from "@/lib/db"
 import { hojeISO } from "@/lib/format"
@@ -72,6 +72,18 @@ describe("secretaria", () => {
     expect(await naAgenda(a.id)).toBe(0)
   })
 
+  it("marca quem foi avisado, por quem; remarcar pede novo aviso, corrigir a observação não", async () => {
+    const a = await marcar({ hora: "17:00" })
+    expect(a.avisado).toBeUndefined()
+    expect(await setAvisado(a.id, true)).toMatchObject({ ok: true, data: { avisado: { em: hojeISO(), por: secretaria.nome } } })
+    expect(await saveAppointment(a.id, agendamento({ hora: "17:00", observacao: "Ligar antes" }))).toMatchObject({ ok: true, data: { avisado: { por: secretaria.nome } } })
+    const remarcado = await saveAppointment(a.id, agendamento({ hora: "17:30" }))
+    expect(remarcado.ok && remarcado.data.avisado).toBeUndefined()
+    await setAvisado(a.id, true)
+    const desmarcado = await setAvisado(a.id, false)
+    expect(desmarcado.ok && desmarcado.data.avisado).toBeUndefined()
+  })
+
   it("registrar tira da agenda, guarda no histórico e marca o próximo; não registra duas vezes", async () => {
     const a = await marcar({ data: hojeISO(), hora: "12:00" })
     const feita = { ...visita(pessoa), tipo: "gabinete" as const, agendamentoId: a.id, data: hojeISO(), proximaVisita: daquiA(20) }
@@ -110,6 +122,7 @@ describe("quem não pode", () => {
     expect((await loadAppData({ church: outra, user: intruso })).appointments.some((x) => x.id === a.id)).toBe(false)
     expect((await saveAppointment(a.id, agendamento({ membroId: pessoaDaOutra }))).ok).toBe(false)
     expect((await deleteAppointment(a.id)).ok).toBe(false)
+    expect((await setAvisado(a.id, true)).ok).toBe(false)
     expect((await createVisit({ ...visita(pessoaDaOutra), agendamentoId: a.id })).ok).toBe(false)
     expect(await db.appointment.findUnique({ where: { id: a.id } })).toMatchObject({ memberId: pessoa, hora: "14:00" })
   })
@@ -124,6 +137,7 @@ describe("quem não pode", () => {
     expect((await loadAppData({ church: igreja, user })).appointments.some((x) => x.id === a.id)).toBe(false)
     expect((await saveAppointment(a.id, agendamento({ membroId: daFilial.id }))).ok).toBe(false)
     expect((await deleteAppointment(a.id)).ok).toBe(false)
+    expect((await setAvisado(a.id, true)).ok).toBe(false)
     expect(await naAgenda(a.id)).toBe(1)
   })
 })

@@ -290,6 +290,9 @@ model Appointment {
   responsavel String
   motivo      String
   observacao  String          @default("")
+  /// Quando a pessoa foi avisada, e por quem da equipe. Vazio = falta avisar; remarcar esvazia.
+  avisadoEm   DateTime?
+  avisadoPor  String?
   createdAt   DateTime        @default(now())
 
   @@index([churchId, data])
